@@ -705,7 +705,7 @@
           <div class="bg-white rounded-xl border border-slate-200 p-5 space-y-4">
             <div>
               <div class="font-semibold text-sm text-slate-900">Autonomous Recurring Retainers</div>
-              <div class="text-xs text-slate-500 mt-0.5">Active retainers automatically issue GST invoices, generate live Razorpay payment links, and email clients daily at 09:00 IST on their due cycle.</div>
+              <div class="text-xs text-slate-500 mt-0.5">Active retainers automatically issue GST invoices, generate live payment links (Razorpay, Stripe & UPI), and email clients daily at 09:00 IST on their due cycle.</div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-6 gap-3">
               <select id="sub-client-id" class="rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white"><option value="">Select Client...</option></select>
@@ -812,18 +812,20 @@
               </div>
             </div>
             <div class="pt-2">
-              $1
+              <button type="button" onclick="saveSettings()" class="rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium px-5 py-2">Save Business & Gateway Settings</button>
+            </div>
+          </div>
           <!-- Autonomous Billing & White-Label Controls -->
           <div id="qf-autonomy-card" class="bg-white rounded-xl border border-slate-200 p-6 max-w-2xl space-y-4">
             <div class="flex items-center justify-between gap-2">
               <div>
                 <h2 class="font-semibold text-base text-slate-900">Autonomous Billing & White-Label</h2>
-                <p class="text-xs text-slate-500">Runs daily at 09:00 IST for Business / Studio workspaces.</p>
+                <p class="text-xs text-slate-500">Runs hands-free daily at 09:00 IST on Business / Studio (₹12,999/yr). Pro (₹4,999/yr) stays one-click manual.</p>
               </div>
               <span id="qf-autonomy-plan-badge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800">Checking plan...</span>
             </div>
             <div class="space-y-2.5 text-sm">
-              <label class="flex items-center gap-2.5 cursor-pointer"><input id="s-auto-renew" type="checkbox" checked class="rounded" /><span>Auto-issue retainer invoices + live Razorpay payment links on renewal dates</span></label>
+              <label class="flex items-center gap-2.5 cursor-pointer"><input id="s-auto-renew" type="checkbox" checked class="rounded" /><span>Auto-issue retainer invoices + live payment links (Razorpay, Stripe & UPI) on renewal dates</span></label>
               <label class="flex items-center gap-2.5 cursor-pointer"><input id="s-auto-dunning" type="checkbox" checked class="rounded" /><span>Smart overdue reminders (every 3 days, capped at 4 reminders per invoice)</span></label>
               <label class="flex items-center gap-2.5 cursor-pointer"><input id="s-auto-quote" type="checkbox" checked class="rounded" /><span>Automatic 3-day follow-up email on open quotes</span></label>
               <label class="flex items-center gap-2.5 cursor-pointer"><input id="s-white-label" type="checkbox" class="rounded" /><span>White-label mode (hide QuoteForm footer on outgoing client emails)</span></label>
@@ -4081,53 +4083,54 @@
       '<div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px;">' +
         '<div>' +
           '<div style="font-size:20px;font-weight:800;color:#F7F5F0;letter-spacing:-0.01em;">Upgrade QuoteForm</div>' +
-          '<div style="font-size:13px;color:#A7B8B0;margin-top:3px;">Simple annual pricing built for Indian freelancers, agencies & SMEs</div>' +
+          '<div style="font-size:13px;color:#A7B8B0;margin-top:3px;">Start with fast one-click billing (₹4,999), or go fully autonomous (₹12,999)</div>' +
         '</div>' +
         '<button id="qf-upg-close" type="button" style="background:none;border:none;color:#A7B8B0;font-size:22px;cursor:pointer;line-height:1;">×</button>' +
       '</div>' +
       bannerHtml +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:16px;">' +
 
-        // LEFT CARD: PRO / SOLO (₹4,999/yr)
-        '<div style="background:#0F1714;border:1px solid rgba(212,175,55,0.55);border-radius:14px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;">' +
+        // LEFT CARD: PRO / SOLO (₹4,999/yr — ONE-CLICK)
+        '<div style="background:#0F1714;border:1px solid rgba(255,255,255,0.18);border-radius:14px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;">' +
           '<div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
               '<span style="font-size:15px;font-weight:700;color:#F7F5F0;">Pro / Solo</span>' +
-              '<span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(212,175,55,0.18);color:#F3D87B;text-transform:uppercase;">Most Popular</span>' +
+              '<span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(212,175,55,0.18);color:#F3D87B;text-transform:uppercase;">One-Click Control</span>' +
             '</div>' +
-            '<div style="font-size:28px;font-weight:800;color:#D4AF37;margin-bottom:2px;">₹4,999<span style="font-size:13px;font-weight:500;color:#94A3B8;"> / year</span></div>' +
-            '<div style="font-size:11px;color:#94A3B8;margin-bottom:14px;">~₹416/month • Ideal for solo founders & consultants</div>' +
+            '<div style="font-size:28px;font-weight:800;color:#F7F5F0;margin-bottom:2px;">₹4,999<span style="font-size:13px;font-weight:500;color:#94A3B8;"> / year</span></div>' +
+            '<div style="font-size:11px;color:#94A3B8;margin-bottom:14px;">~₹416/month • Everything is one click away</div>' +
             '<ul style="list-style:none;padding:0;margin:0 0 18px 0;font-size:12.5px;color:#CBD5E1;display:grid;gap:8px;">' +
-              '<li>✓ Unlimited GST invoices & quotes</li>' +
-              '<li>✓ Auto CGST / SGST / IGST & GSTIN state fill</li>' +
-              '<li>✓ Direct-payout Razorpay & universal gateway keys</li>' +
-              '<li>✓ 1-click WhatsApp dispatch & instant email receipts</li>' +
-              '<li>✓ Monthly CA-ready GSTR-1 CSV export</li>' +
-              '<li>✓ 1 user account • Standard email support</li>' +
+              '<li>✓ Unlimited GST quotes & invoices (auto CGST / SGST / IGST)</li>' +
+              '<li>✓ <strong>1-click</strong> Quote-to-Invoice conversion & PDF receipts</li>' +
+              '<li>✓ <strong>1-click</strong> direct-payout links (Razorpay, Stripe, UPI & universal gateways)</li>' +
+              '<li>✓ <strong>1-click</strong> WhatsApp & email dispatch + manual reminders</li>' +
+              '<li>✓ Cloud sync, auto SKU stock deduction & GSTR-1 CSV export</li>' +
+              '<li>✓ 1 owner seat • Full manual control over every send</li>' +
             '</ul>' +
           '</div>' +
-          '<button id="qf-buy-pro" type="button" style="width:100%;padding:11px 14px;border-radius:10px;background:#D4AF37;color:#15201C;border:none;font-size:13px;font-weight:800;cursor:pointer;">Upgrade to Pro — ₹4,999/yr</button>' +
+          '<button id="qf-buy-pro" type="button" style="width:100%;padding:11px 14px;border-radius:10px;background:rgba(255,255,255,0.08);color:#F7F5F0;border:1px solid rgba(212,175,55,0.45);font-size:13px;font-weight:700;cursor:pointer;">Upgrade to Pro — ₹4,999/yr</button>' +
         '</div>' +
 
-        // RIGHT CARD: BUSINESS / STUDIO (₹12,999/yr)
-        '<div style="background:#0F1714;border:1px solid rgba(255,255,255,0.16);border-radius:14px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;">' +
+        // RIGHT CARD: BUSINESS / STUDIO (₹12,999/yr — FULLY AUTONOMOUS)
+        '<div style="background:#0F1714;border:1.5px solid rgba(212,175,55,0.75);border-radius:14px;padding:20px;display:flex;flex-direction:column;justify-content:space-between;">' +
           '<div>' +
             '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
               '<span style="font-size:15px;font-weight:700;color:#F7F5F0;">Business / Studio</span>' +
-              '<span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(110,231,183,0.14);color:#6EE7B7;text-transform:uppercase;">Agencies & SMEs</span>' +
+              '<span style="font-size:10px;font-weight:700;padding:3px 8px;border-radius:999px;background:rgba(110,231,183,0.18);color:#6EE7B7;text-transform:uppercase;">Fully Autonomous</span>' +
             '</div>' +
-            '<div style="font-size:28px;font-weight:800;color:#F7F5F0;margin-bottom:2px;">₹12,999<span style="font-size:13px;font-weight:500;color:#94A3B8;"> / year</span></div>' +
-            '<div style="font-size:11px;color:#94A3B8;margin-bottom:14px;">~₹1,083/month • Automation, team & white-label</div>' +
+            '<div style="font-size:28px;font-weight:800;color:#D4AF37;margin-bottom:2px;">₹12,999<span style="font-size:13px;font-weight:500;color:#94A3B8;"> / year</span></div>' +
+            '<div style="font-size:11px;color:#94A3B8;margin-bottom:14px;">~₹1,083/month • Runs hands-free daily at 09:00 IST</div>' +
             '<ul style="list-style:none;padding:0;margin:0 0 18px 0;font-size:12.5px;color:#CBD5E1;display:grid;gap:8px;">' +
-              '<li>✓ Everything in Pro / Solo</li>' +
-              '<li>✓ Automated overdue WhatsApp & Email reminders</li>' +
-              '<li>✓ Up to 5 team members + read-only CA login</li>' +
-              '<li>✓ White-label invoices & custom sender email</li>' +
-              '<li>✓ Auto-generated monthly retainer invoices</li>' +
-              '<li>✓ Priority WhatsApp support</li>' +
+              '<li>✓ <strong>Everything in Pro / Solo (₹4,999)</strong>, plus:</li>' +
+              '<li>✓ <strong>Autonomous 09:00 IST retainer engine</strong> (auto-issue & email)</li>' +
+              '<li>✓ <strong>Auto-generated payment links</strong> on every renewal (Razorpay, Stripe & UPI)</li>' +
+              '<li>✓ <strong>Smart overdue dunning</strong> (auto-reminds every 3 days, max 4)</li>' +
+              '<li>✓ <strong>Automated 3-day quote follow-ups</strong> on open proposals</li>' +
+              '<li>✓ <strong>Full white-label emails</strong> (custom sender name & reply-to)</li>' +
+              '<li>✓ <strong>WhatsApp webhook alerts</strong> + 5 team seats & read-only CA</li>' +
             '</ul>' +
           '</div>' +
-          '<button id="qf-buy-biz" type="button" style="width:100%;padding:11px 14px;border-radius:10px;background:rgba(255,255,255,0.08);color:#F7F5F0;border:1px solid rgba(212,175,55,0.45);font-size:13px;font-weight:700;cursor:pointer;">Upgrade to Business — ₹12,999/yr</button>' +
+          '<button id="qf-buy-biz" type="button" style="width:100%;padding:11px 14px;border-radius:10px;background:#D4AF37;color:#15201C;border:none;font-size:13px;font-weight:800;cursor:pointer;">Go Fully Autonomous — ₹12,999/yr</button>' +
         '</div>' +
 
       '</div>';
@@ -4774,7 +4777,7 @@
 
     const badge = document.getElementById("qf-autonomy-plan-badge");
     if (badge) {
-      badge.textContent = isBiz ? "Business / Studio Active" : "Requires Business / Studio Plan";
+      badge.textContent = isBiz ? "Fully Autonomous Active" : "One-Click Plan — Upgrade to ₹12,999 for Autopilot";
       badge.className = isBiz
         ? "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-100 text-emerald-800"
         : "inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-800";

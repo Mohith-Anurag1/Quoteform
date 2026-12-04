@@ -96,7 +96,7 @@ Deno.serve(async (req) => {
       const desc = String(payment?.description || payment?.notes?.plan || '').toLowerCase();
 
       let targetPlan = '';
-      if (desc.includes('business') || desc.includes('studio') || amountInr >= 10000) {
+      if (amountInr >= 10000 || desc.includes('studio') || desc.includes('autonomous')) {
         targetPlan = 'business';
       } else if (desc.includes('pro') || amountInr >= 4000) {
         targetPlan = 'pro';
