@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuoteForm — Tax Invoice & Checkout</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at 15% 10%, #24342E 0%, #1B2823 55%, #141E1A 100%);
+      color: #F5F3EE;
+    }
+    .parchment {
+      background-color: #FAF8F3;
+      color: #1E2923;
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body { background: #FFFFFF !important; padding: 0 !important; }
+      .no-print { display: none !important; }
+      .parchment { box-shadow: none !important; border: 1px solid #E5DFD2 !important; border-radius: 0 !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen py-8 px-4 sm:px-6">
+  <div class="max-w-3xl mx-auto space-y-5">
+    <!-- Top Utility Bar -->
+    <div class="no-print flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="h-10 w-10 rounded-xl flex items-center justify-center font-bold text-xs tracking-wider shadow-sm" id="top-biz-badge"
+             style="background-color: #192521; color: #D8CCB2; border: 1px solid rgba(216,204,178,0.35);">
+          QF
+        </div>
+        <div>
+          <div id="top-biz-name" class="text-sm font-bold tracking-tight text-stone-100">Payment Portal</div>
+          <div class="text-[11px]" style="color: #9FB0A9;">Verified GST Invoice & Instant Checkout</div>
+        </div>
+      </div>
+      <button onclick="window.print()"
+              class="rounded-lg border px-3.5 py-2 text-xs font-semibold transition hover:opacity-90"
+              style="border-color: rgba(216,204,178,0.28); background-color: #192521; color: #F5F3EE;">
+        Print / Save PDF
+      </button>
+    </div>
+
+    <!-- Loading / Error State -->
+    <div id="state-box" class="rounded-2xl border p-8 text-center text-sm"
+         style="background-color: #21302B; border-color: #31453E; color: #9FB0A9;">
+      Loading invoice details...
+    </div>
+
+    <!-- Executive Invoice Card -->
+    <div id="doc-card" class="hidden parchment rounded-2xl shadow-2xl border border-stone-800/20 overflow-hidden">
+      <!-- Forest Green Letterhead (Clean Ivory + Subtle Champagne Accent) -->
+      <div class="px-6 py-6 sm:px-9 sm:py-7 flex flex-wrap items-start justify-between gap-6"
+           style="background: linear-gradient(135deg, #18231F 0%, #20302A 100%); border-bottom: 1px solid rgba(198,184,153,0.45);">
+        <div class="space-y-1.5 max-w-md">
+          <div id="biz-name" class="text-2xl font-extrabold tracking-tight" style="color: #F8F6F1;">
+            
+          </div>
+          <div id="biz-details" class="space-y-0.5 text-xs leading-relaxed" style="color: #B9C7C1;"></div>
+        </div>
+
+        <div class="text-left sm:text-right space-y-1">
+          <div id="doc-type" class="text-[10px] font-bold uppercase tracking-[0.22em]" style="color: #C6B899;">
+            TAX INVOICE
+          </div>
+          <div id="doc-number" class="text-xl font-extrabold tracking-tight text-white">INV-000</div>
+          <div class="pt-1">
+            <span id="doc-status" class="inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider bg-amber-400/15 text-amber-200 border border-amber-300/25">
+              Sent
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="p-6 sm:p-9 space-y-7">
+        <!-- Bill To & Document Dates -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 pb-6 border-b border-stone-300/80">
+          <div class="space-y-1">
+            <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500">Billed To</div>
+            <div id="client-name" class="text-sm font-bold text-stone-900">Valued Client</div>
+            <div id="client-gstin" class="text-xs text-stone-600 hidden"></div>
+            <div id="client-pos" class="text-xs text-stone-600 hidden"></div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-4 sm:text-right">
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500">Issue Date</div>
+              <div id="doc-issued" class="text-xs font-bold text-stone-900 mt-1 num">—</div>
+            </div>
+            <div>
+              <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500">Due Date</div>
+              <div id="doc-due" class="text-xs font-bold text-stone-900 mt-1 num">—</div>
+            </div>
+            <div class="col-span-2 pt-1">
+              <div class="text-[10px] font-bold uppercase tracking-[0.16em] text-stone-500">Payment Gateway</div>
+              <div id="doc-gateway" class="text-xs font-semibold text-stone-700 mt-0.5">Online Payment (UPI / Cards / NetBanking)</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Line Items Table -->
+        <div class="overflow-x-auto rounded-xl border border-stone-300/70 bg-white/70">
+          <table class="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr style="background-color: #EFECE4;" class="border-b border-stone-300 text-[10px] font-bold uppercase tracking-wider text-stone-600">
+                <th class="py-3 px-4">Description</th>
+                <th class="py-3 px-3 text-right">Qty</th>
+                <th class="py-3 px-3 text-right">Rate</th>
+                <th class="py-3 px-4 text-right">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="doc-items" class="divide-y divide-stone-200/80"></tbody>
+          </table>
+        </div>
+
+        <!-- Totals & Notes -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start pt-1">
+          <div class="space-y-3">
+            <div id="doc-notes-wrap" class="hidden rounded-xl border border-stone-300/70 bg-stone-200/40 p-3.5">
+              <div class="text-[10px] font-bold uppercase tracking-[0.14em] text-stone-500 mb-1">Notes & Terms</div>
+              <div id="doc-notes" class="text-xs text-stone-700 leading-relaxed"></div>
+            </div>
+            <div class="text-[11px] text-stone-500 leading-relaxed">
+              This is a computer-generated GST invoice and does not require a physical signature.
+            </div>
+            <div id="paid-stamp-wrap" class="hidden pt-2 flex justify-center sm:justify-start sm:pl-10">
+              <img src="./paid-stamp.png" alt="Paid" class="w-32 sm:w-36 h-auto -rotate-12 opacity-85 select-none pointer-events-none" style="mix-blend-mode: multiply;" />
+            </div>
+          </div>
+
+          <div class="rounded-xl border border-stone-300/80 bg-white/75 p-4 space-y-2 text-xs">
+            <div class="flex justify-between text-stone-600">
+              <span>Subtotal</span>
+              <span id="doc-sub" class="font-semibold text-stone-800 num">₹ 0.00</span>
+            </div>
+            <div id="tax-rows" class="space-y-1.5"></div>
+            <div class="flex justify-between items-baseline text-base font-extrabold text-stone-900 pt-2.5 mt-1 border-t border-stone-300">
+              <span id="total-label">Total Due</span>
+              <span id="doc-total" class="num">₹ 0.00</span>
+            </div>
+            <div id="paid-summary" class="hidden pt-2 border-t border-dashed border-stone-300 flex justify-between text-[11px] font-semibold text-emerald-700">
+              <span>Balance Due</span>
+              <span class="num">₹ 0.00</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Checkout / Confirmation Footer -->
+      <div id="pay-footer" class="no-print px-6 py-4 sm:px-9 flex flex-wrap items-center justify-between gap-3"
+           style="background-color: #18231F; border-top: 1px solid rgba(198,184,153,0.28);">
+        <div class="text-xs" style="color: #C5D1CC;">
+          Secure instant settlement via <span class="font-semibold text-stone-100">UPI, Cards & NetBanking</span>
+        </div>
+        <a id="pay-now-btn" href="#" target="_blank" rel="noopener"
+           class="rounded-lg px-5 py-2.5 text-xs font-bold shadow-sm transition hover:opacity-95"
+           style="background-color: #D8CCB2; color: #16201C;">
+          Pay Now →
+        </a>
+      </div>
+    </div>
+
+    <div class="no-print text-center text-[11px]" style="color: #7D9189;">
+      Powered by <span class="font-semibold text-stone-300">QuoteForm</span>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://sltsslzxkfwsjulakxqi.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_UIvPYX72iw7mUot_9Ew5XQ_5afgQH66";
+
+    function fmt(amount, currency = "INR") {
+      const sym = currency === "USD" ? "$ " : "₹ ";
+      return sym + Number(amount || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+    }
+
+    function parseClientMeta(notes) {
+      const text = String(notes || "");
+      const clientMatch = text.match(/Client:\s*([^|\n]+)/i);
+      const gstinMatch = text.match(/GSTIN:\s*([A-Z0-9]+)/i);
+      const posMatch = text.match(/POS:\s*([^|(\n]+)/i);
+      const isCgstSgst = /CGST/i.test(text) && /SGST/i.test(text);
+      const isIgst = /IGST/i.test(text);
+      return {
+        client: clientMatch ? clientMatch[1].trim() : "",
+        gstin: gstinMatch ? gstinMatch[1].trim() : "",
+        pos: posMatch ? posMatch[1].trim() : "",
+        isCgstSgst,
+        isIgst,
+        isMetaOnly: Boolean(clientMatch && (gstinMatch || posMatch))
+      };
+    }
+
+    async function loadPublicDoc() {
+      const id = new URLSearchParams(window.location.search).get("id");
+      const stateBox = document.getElementById("state-box");
+      if (!id) {
+        stateBox.textContent = "Missing document ID in link.";
+        return;
+      }
+
+      try {
+        const res = await fetch(SUPABASE_URL + "/functions/v1/get-public-invoice", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + SUPABASE_ANON_KEY,
+            "apikey": SUPABASE_ANON_KEY
+          },
+          body: JSON.stringify({ invoice_id: id })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.invoice) {
+          stateBox.textContent = data.error || "Document not found.";
+          return;
+        }
+
+        const inv = data.invoice;
+        const biz = data.business || {};
+        const cur = inv.currency || "INR";
+        const meta = parseClientMeta(inv.notes);
+        const isPaid = (inv.status || "").toLowerCase() === "paid";
+
+        // Business Header & Owner Details
+        const ownerBiz = biz.business_name || "Business";
+        document.title = ownerBiz + " — " + (inv.number || "Invoice");
+        document.getElementById("top-biz-name").textContent = ownerBiz;
+        document.getElementById("biz-name").textContent = ownerBiz;
+        const words = ownerBiz.trim().split(/\s+/).filter(Boolean);
+        const initials = words.length >= 2 ? (words[0][0] + words[1][0]).toUpperCase() : (ownerBiz.slice(0, 2).toUpperCase() || "QF");
+        const badgeEl = document.getElementById("top-biz-badge");
+        if (badgeEl) badgeEl.textContent = initials;
+
+        const detailLines = [];
+        if (biz.owner_name) detailLines.push(`<div class="font-medium text-stone-200">${escapeHtml(biz.owner_name)}</div>`);
+        const locationLine = [biz.address, biz.home_state].filter(Boolean).join(", ");
+        if (locationLine) detailLines.push(`<div>${escapeHtml(locationLine)}</div>`);
+        if (biz.gstin) detailLines.push(`<div class="font-semibold" style="color: #D8CCB2;">GSTIN: ${escapeHtml(biz.gstin)}</div>`);
+        const contactLine = [biz.email, biz.phone].filter(Boolean).join(" • ");
+        if (contactLine) detailLines.push(`<div style="color: #96A9A2;">${escapeHtml(contactLine)}</div>`);
+
+        document.getElementById("biz-details").innerHTML = detailLines.join("");
+
+        // Document Header & Status
+        const typeLabel = (inv.type || "Invoice").toUpperCase();
+        document.getElementById("doc-type").textContent = typeLabel === "INVOICE" ? "TAX INVOICE" : typeLabel;
+        document.getElementById("doc-number").textContent = inv.number || inv.id;
+
+        const statusEl = document.getElementById("doc-status");
+        const rawStatus = (inv.status || "Sent").trim().toLowerCase();
+        const basePill = "inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-[11px] font-bold uppercase tracking-wider ";
+        if (isPaid) {
+          statusEl.textContent = "● PAID";
+          statusEl.className = basePill + "bg-emerald-400/15 text-emerald-300 border border-emerald-400/35";
+        } else if (rawStatus === "overdue") {
+          statusEl.textContent = "● OVERDUE";
+          statusEl.className = basePill + "bg-rose-500/20 text-rose-200 border border-rose-400/40";
+        } else if (rawStatus === "draft" || rawStatus === "cancelled" || rawStatus === "void") {
+          statusEl.textContent = rawStatus.toUpperCase();
+          statusEl.className = basePill + "bg-stone-400/15 text-stone-300 border border-stone-400/30";
+        } else {
+          statusEl.textContent = (inv.status || "Sent").toUpperCase();
+          statusEl.className = basePill + "bg-amber-400/15 text-amber-200 border border-amber-300/25";
+        }
+
+        // Bill To Block
+        document.getElementById("client-name").textContent = meta.client || "Valued Client";
+        if (meta.gstin) {
+          const el = document.getElementById("client-gstin");
+          el.textContent = "GSTIN: " + meta.gstin;
+          el.classList.remove("hidden");
+        }
+        if (meta.pos) {
+          const el = document.getElementById("client-pos");
+          el.textContent = "Place of Supply: " + meta.pos;
+          el.classList.remove("hidden");
+        }
+
+        document.getElementById("doc-issued").textContent = (inv.created_at || "").slice(0, 10) || "—";
+        document.getElementById("doc-due").textContent = inv.due_date || "On Receipt";
+        document.getElementById("doc-gateway").textContent = (inv.gateway || "Online Payment") + " (UPI / Cards / NetBanking)";
+
+        // Line Items
+        const rawItems = Array.isArray(inv.items) && inv.items.length ? inv.items : [{
+          description: meta.isMetaOnly ? "Professional Services & Deliverables" : (inv.notes || "Professional Services"),
+          qty: 1,
+          rate: inv.subtotal ?? inv.total_amount,
+          amount: inv.subtotal ?? inv.total_amount
+        }];
+
+        document.getElementById("doc-items").innerHTML = rawItems.map(it => {
+          const qty = Number(it.qty || 1);
+          const rate = Number(it.rate != null ? it.rate : (it.unit_price != null ? it.unit_price : (Number(it.amount || 0) / (qty || 1))));
+          const amt = Number(it.amount != null ? it.amount : qty * rate);
+          const desc = escapeHtml(it.description || it.name || "Professional Services");
+          const hsn = it.hsn ? `<div class="text-[10px] text-stone-500 mt-0.5">HSN/SAC: ${escapeHtml(it.hsn)}</div>` : "";
+          return `<tr>
+            <td class="py-3.5 px-4 font-semibold text-stone-800">${desc}${hsn}</td>
+            <td class="py-3.5 px-3 text-right text-stone-600 num">${qty}</td>
+            <td class="py-3.5 px-3 text-right text-stone-600 num">${fmt(rate, cur)}</td>
+            <td class="py-3.5 px-4 text-right font-bold text-stone-900 num">${fmt(amt, cur)}</td>
+          </tr>`;
+        }).join("");
+
+        // Subtotal & GST Split
+        const sub = Number(inv.subtotal ?? inv.total_amount ?? 0);
+        const tax = Number(inv.tax_amount ?? 0);
+        const total = Number(inv.total_amount ?? 0);
+        const effRate = sub > 0 ? Math.round((tax / sub) * 100) : 0;
+
+        document.getElementById("doc-sub").textContent = fmt(sub, cur);
+        const taxRows = document.getElementById("tax-rows");
+        if (tax > 0 && meta.isCgstSgst) {
+          const halfTax = tax / 2;
+          const halfRate = effRate ? ` (${effRate / 2}%)` : "";
+          taxRows.innerHTML = `
+            <div class="flex justify-between text-stone-600"><span>CGST${halfRate}</span><span class="font-medium text-stone-800 num">${fmt(halfTax, cur)}</span></div>
+            <div class="flex justify-between text-stone-600"><span>SGST${halfRate}</span><span class="font-medium text-stone-800 num">${fmt(halfTax, cur)}</span></div>`;
+        } else if (tax > 0 && meta.isIgst) {
+          const r = effRate ? ` (${effRate}%)` : "";
+          taxRows.innerHTML = `<div class="flex justify-between text-stone-600"><span>IGST${r}</span><span class="font-medium text-stone-800 num">${fmt(tax, cur)}</span></div>`;
+        } else {
+          const r = effRate ? ` (${effRate}%)` : "";
+          taxRows.innerHTML = `<div class="flex justify-between text-stone-600"><span>GST / Tax${r}</span><span class="font-medium text-stone-800 num">${fmt(tax, cur)}</span></div>`;
+        }
+
+        document.getElementById("total-label").textContent = isPaid ? "Total Paid" : "Total Due";
+        document.getElementById("doc-total").textContent = fmt(total, cur);
+        if (isPaid) {
+          document.getElementById("paid-summary").classList.remove("hidden");
+          const sw = document.getElementById("paid-stamp-wrap");
+          if (sw) sw.classList.remove("hidden");
+        }
+
+        if (inv.notes && !meta.isMetaOnly) {
+          document.getElementById("doc-notes").textContent = inv.notes;
+          document.getElementById("doc-notes-wrap").classList.remove("hidden");
+        }
+
+        // Footer Action
+        const footer = document.getElementById("pay-footer");
+        const payBtn = document.getElementById("pay-now-btn");
+        if (isPaid) {
+          footer.innerHTML = `
+            <div class="flex items-center gap-2 text-xs font-bold text-emerald-400">
+              <span>✓ Payment Received in Full</span>
+              <span class="font-normal text-stone-400">— Thank you for your business.</span>
+            </div>
+            <span class="text-[11px] font-semibold text-stone-200 num">Paid ${fmt(total, cur)}</span>`;
+        } else if (inv.hosted_payment_url) {
+          payBtn.href = inv.hosted_payment_url;
+          payBtn.textContent = "Pay " + fmt(total, cur) + " Now →";
+        } else {
+          footer.innerHTML = '<div class="text-xs text-stone-400">Payment link pending from sender.</div>';
+        }
+
+        stateBox.classList.add("hidden");
+        document.getElementById("doc-card").classList.remove("hidden");
+      } catch (e) {
+        stateBox.textContent = "Network error loading invoice.";
+      }
+    }
+
+    loadPublicDoc();
+  </script>
+</body>
+</html>
