@@ -1,11 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NWG6MMCP"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=AW-18588922858"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
+  gtag('config', 'AW-18588922858');
 </script>
 <script id="qf-sb-sniffer">
 (function () {
@@ -1881,6 +1882,7 @@
         } else {
         window.dataLayer = window.dataLayer || [];
         window.dataLayer.push({ event: "sign_up", method: "quoteform_app" });
+        if (typeof gtag === "function") { gtag("event", "conversion", { send_to: "AW-18588922858/k_fQCMm18cUdEOrn8Z9F" }); }
         if (!data.session) {
           showAuthMessage("Account created! Check your inbox to confirm your email, then sign in.", false);
         }
