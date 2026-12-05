@@ -21,7 +21,7 @@ Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get('Authorization') || '';
     const token = authHeader.replace(/^Bearer\s+/i, '').trim();
-    if (!token) return jsonRes({ error: 'Please sign in to use Studio AI Copilot.' }, 401);
+    if (!token) return jsonRes({ error: 'Please sign in to use QuoteBoT.' }, 401);
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
     const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -49,7 +49,7 @@ Deno.serve(async (req) => {
     const expired = settings?.plan_expires_at && new Date(settings.plan_expires_at).getTime() < Date.now();
     if (!['business', 'studio'].includes(plan) || expired) {
       return jsonRes(
-        { error: 'Studio AI Copilot is exclusive to the Business / Studio (₹12,999/yr) plan.', requiresUpgrade: true },
+        { error: 'QuoteBoT is exclusive to the Business / Studio (₹12,999/yr) plan.', requiresUpgrade: true },
         403,
       );
     }
@@ -133,7 +133,7 @@ Deno.serve(async (req) => {
 
     const model = (Deno.env.get('GEMINI_MODEL') || 'gemini-3.5-flash-lite').trim();
     const systemPrompt = [
-      `You are QuoteForm Studio AI Copilot, an autonomous billing assistant for ${workspaceContext.businessName} (Business/Studio tier).`,
+      `You are QuoteBoT, an autonomous billing assistant for ${workspaceContext.businessName} (Business/Studio tier).`,
       `Today is ${today} (IST). Use Indian Rupee formatting (₹) when amounts are INR.`,
       `Help the user analyze overdue invoices, check upcoming retainers, summarize GST/revenue figures, and draft crisp WhatsApp or email payment reminders and quote follow-ups.`,
       `Only reference numbers present in LIVE_WORKSPACE_DATA below—never invent invoices, clients, or amounts. Keep answers concise, actionable, and cleanly formatted.`,
@@ -174,6 +174,6 @@ Deno.serve(async (req) => {
 
     return jsonRes({ ok: true, reply, model });
   } catch (err: any) {
-    return jsonRes({ error: err?.message || 'Unexpected error in Studio AI Copilot.' }, 500);
+    return jsonRes({ error: err?.message || 'Unexpected error in QuoteBoT.' }, 500);
   }
 });
