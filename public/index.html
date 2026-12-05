@@ -5184,15 +5184,15 @@
 
 <!-- QuoteBoT Chatbot (Business / Studio ₹12,999 Exclusive) -->
 <div id="qf-studio-copilot-root" style="position:fixed;right:20px;bottom:20px;z-index:99990;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <button id="qf-ai-fab" type="button" style="display:flex;align-items:center;gap:3px;padding:11px 18px;border-radius:999px;background:linear-gradient(135deg,#E2C263,#D4AF37);color:#15201C;border:1.5px solid #F3D87B;box-shadow:0 10px 28px rgba(212,175,55,0.38);font-size:13px;font-weight:800;cursor:pointer;">
-    <span style="color:#15201C;font-size:15px;">✦</span>
+  <button id="qf-ai-fab" type="button" style="display:flex;align-items:center;justify-content:center;gap:4px;height:42px;padding:0 16px;border-radius:999px;background:rgba(197,164,103,0.20);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#E0C482;border:1px solid rgba(197,164,103,0.55);box-shadow:0 6px 18px rgba(0,0,0,0.32);font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s ease;">
+    <span style="color:#E0C482;font-size:14px;">✦</span>
     <span>QuoteBoT</span>
   </button>
 
   <div id="qf-ai-panel" style="display:none;position:fixed;right:20px;bottom:76px;width:min(380px,calc(100vw - 32px));height:min(540px,calc(100vh - 110px));background:#15201C;color:#F7F5F0;border:1px solid rgba(212,175,55,0.55);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,0.6);flex-direction:column;overflow:hidden;">
     <div style="padding:14px 16px;background:#0F1714;border-bottom:1px solid rgba(212,175,55,0.22);display:flex;align-items:center;justify-content:space-between;">
       <div>
-        <div style="font-size:14px;font-weight:800;color:#D4AF37;">✦QuoteBoT</div>
+        <div style="font-size:14px;font-weight:800;color:#E0C482;">✦QuoteBoT</div>
         <div id="qf-ai-subtitle" style="font-size:11px;color:#A7B8B0;">Autonomous Billing Assistant • Live Ledger</div>
       </div>
       <button id="qf-ai-close" type="button" style="background:none;border:none;color:#A7B8B0;font-size:20px;cursor:pointer;line-height:1;">×</button>
@@ -5226,7 +5226,7 @@
 
       <form id="qf-ai-form" style="display:flex;gap:8px;padding:10px 12px;background:#0F1714;border-top:1px solid rgba(212,175,55,0.2);">
         <input id="qf-ai-input" type="text" placeholder="Ask about invoices, retainers, GST..." autocomplete="off" style="flex:1;background:#15201C;color:#F7F5F0;border:1px solid rgba(255,255,255,0.16);border-radius:10px;padding:9px 11px;font-size:13px;outline:none;" />
-        <button id="qf-ai-send" type="submit" style="padding:9px 14px;border-radius:10px;background:#D4AF37;color:#15201C;border:none;font-size:13px;font-weight:800;cursor:pointer;">Send</button>
+        <button id="qf-ai-send" type="submit" style="padding:9px 14px;border-radius:10px;background:#C5A467;color:#15201C;border:none;font-size:13px;font-weight:800;cursor:pointer;">Send</button>
       </form>
     </div>
   </div>
@@ -5324,14 +5324,24 @@
     }
   }
 
+  const CLOSED_STYLE = "display:flex;align-items:center;justify-content:center;gap:4px;height:42px;padding:0 16px;border-radius:999px;background:rgba(197,164,103,0.20);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#E0C482;border:1px solid rgba(197,164,103,0.55);box-shadow:0 6px 18px rgba(0,0,0,0.32);font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s ease;";
+  const OPEN_STYLE = "display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border-radius:999px;background:rgba(15,23,20,0.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#E0C482;border:1px solid rgba(197,164,103,0.55);box-shadow:0 6px 18px rgba(0,0,0,0.38);font-size:17px;font-weight:600;line-height:1;cursor:pointer;transition:all 0.2s ease;";
+  const CLOSED_HTML = '<span style="color:#E0C482;font-size:14px;">✦</span><span>QuoteBoT</span>';
+  const OPEN_HTML = '<span aria-label="Close QuoteBoT">✕</span>';
+
+  function setChatOpen(open) {
+    panel.style.display = open ? 'flex' : 'none';
+    fab.style.cssText = open ? OPEN_STYLE : CLOSED_STYLE;
+    fab.innerHTML = open ? OPEN_HTML : CLOSED_HTML;
+    if (open) syncAccessView();
+  }
+
   fab.addEventListener('click', function () {
-    const open = panel.style.display === 'flex';
-    panel.style.display = open ? 'none' : 'flex';
-    if (!open) syncAccessView();
+    setChatOpen(panel.style.display !== 'flex');
   });
-  closeBtn.addEventListener('click', function () { panel.style.display = 'none'; });
+  closeBtn.addEventListener('click', function () { setChatOpen(false); });
   upgBtn.addEventListener('click', function () {
-    panel.style.display = 'none';
+    setChatOpen(false);
     if (typeof window.openUpgradeModal === 'function') window.openUpgradeModal(false);
     else {
       const trigger = document.getElementById('qf-upgrade-trigger-btn');
