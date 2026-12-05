@@ -1,6 +1,12 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NWG6MMCP"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 <script id="qf-sb-sniffer">
 (function () {
   if (window.__QF_SNIFFER_INSTALLED) return;
@@ -1872,9 +1878,13 @@
         const { data, error } = await sb.auth.signUp({ email, password });
         if (error) {
           showAuthMessage(error.message, true);
-        } else if (!data.session) {
+        } else {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ event: "sign_up", method: "quoteform_app" });
+        if (!data.session) {
           showAuthMessage("Account created! Check your inbox to confirm your email, then sign in.", false);
         }
+      }
       }
       btn.disabled = false;
       setAuthMode(authMode);
