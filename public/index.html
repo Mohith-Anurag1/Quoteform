@@ -5220,8 +5220,8 @@
 
       <div style="padding:6px 12px;display:flex;flex-wrap:wrap;gap:6px;border-top:1px solid rgba(255,255,255,0.08);background:#121C18;">
         <button type="button" class="qf-ai-chip" data-q="Who has overdue invoices right now? Summarize balances." style="font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(212,175,55,0.14);color:#F3D87B;border:1px solid rgba(212,175,55,0.3);cursor:pointer;">Overdue summary</button>
-        <button type="button" class="qf-ai-chip" data-q="Which retainers are renewing soon?" style="font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(212,175,55,0.14);color:#F3D87B;border:1px solid rgba(212,175,55,0.3);cursor:pointer;">Upcoming retainers</button>
-        <button type="button" class="qf-ai-chip" data-q="Draft a polite WhatsApp reminder for my most overdue invoice." style="font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(212,175,55,0.14);color:#F3D87B;border:1px solid rgba(212,175,55,0.3);cursor:pointer;">Draft reminder</button>
+        <button type="button" class="qf-ai-chip" data-q="Prepare payment reminder emails for my overdue clients." style="font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(212,175,55,0.14);color:#F3D87B;border:1px solid rgba(212,175,55,0.3);cursor:pointer;">Email overdue</button>
+        <button type="button" class="qf-ai-chip" data-q="Which email IDs are permitted for autonomous 09:00 IST emails?" style="font-size:11px;padding:4px 9px;border-radius:999px;background:rgba(212,175,55,0.14);color:#F3D87B;border:1px solid rgba(212,175,55,0.3);cursor:pointer;">Permitted emails</button>
       </div>
 
       <form id="qf-ai-form" style="display:flex;gap:8px;padding:10px 12px;background:#0F1714;border-top:1px solid rgba(212,175,55,0.2);">
@@ -5284,42 +5284,99 @@
     return div;
   }
 
+  function appendConfirmCard(action) {
+    const card = document.createElement('div');
+    card.style.cssText = 'align-self:stretch;background:#0F1714;border:1px solid rgba(197,164,103,0.6);border-radius:12px;padding:12px;color:#F7F5F0;display:flex;flex-direction:column;gap:8px;';
+    const mk = (tag, css, txt) => { const el = document.createElement(tag); el.style.cssText = css; if (txt) el.textContent = txt; return el; };
+    card.appendChild(mk('div', 'font-size:11px;font-weight:800;letter-spacing:0.06em;text-transform:uppercase;color:#E0C482;', '⚡ ' + (action.title || 'Confirm Action')));
+    card.appendChild(mk('div', 'font-size:13px;font-weight:600;color:#F7F5F0;', action.summary || ''));
+
+    if (Array.isArray(action.bullets) && action.bullets.length) {
+      const ul = mk('ul', 'margin:0;padding-left:16px;font-size:12px;color:#CBD5E1;display:grid;gap:4px;');
+      action.bullets.forEach((b) => ul.appendChild(mk('li', '', b)));
+      card.appendChild(ul);
+    }
+
+    let permitChk = null;
+    if (Array.isArray(action.unpermittedEmails) && action.unpermittedEmails.length) {
+      const lbl = mk('label', 'display:flex;align-items:flex-start;gap:7px;font-size:11.5px;color:#E0C482;background:rgba(197,164,103,0.10);border:1px solid rgba(197,164,103,0.28);border-radius:8px;padding:7px 9px;cursor:pointer;');
+      permitChk = document.createElement('input');
+      permitChk.type = 'checkbox';
+      permitChk.style.marginTop = '2px';
+      lbl.appendChild(permitChk);
+      lbl.appendChild(mk('span', '', 'Also permit autonomous 09:00 IST emails for: ' + action.unpermittedEmails.join(', ')));
+      card.appendChild(lbl);
+    }
+
+    const row = mk('div', 'display:flex;gap:8px;margin-top:2px;');
+    const okBtn = mk('button', 'flex:1;padding:8px 12px;border-radius:8px;background:#C5A467;color:#15201C;border:none;font-size:12px;font-weight:800;cursor:pointer;', action.confirmLabel || 'Confirm');
+    const noBtn = mk('button', 'padding:8px 12px;border-radius:8px;background:rgba(255,255,255,0.06);color:#CBD5E1;border:1px solid rgba(255,255,255,0.16);font-size:12px;font-weight:600;cursor:pointer;', 'Cancel');
+    okBtn.type = noBtn.type = 'button';
+    row.appendChild(okBtn); row.appendChild(noBtn); card.appendChild(row);
+
+    noBtn.addEventListener('click', () => {
+      row.innerHTML = '<span style="font-size:11.5px;color:#94A3B8;">Cancelled — no emails or billing changes were made.</span>';
+      history.push({ role: 'model', text: 'User cancelled the proposed action.' });
+    });
+
+    okBtn.addEventListener('click', async () => {
+      const auth = getAuthInfo();
+      if (!auth.url || !auth.token) return appendMsg('model', 'Session expired. Please sign in again.');
+      okBtn.disabled = noBtn.disabled = true; okBtn.textContent = 'Executing...';
+      try {
+        const res = await fetch(auth.url + '/functions/v1/studio-chatbot', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + auth.token },
+          body: JSON.stringify({ confirmAction: { type: action.type, payload: action.payload, alsoPermitAutonomousEmails: Boolean(permitChk && permitChk.checked) } }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          row.innerHTML = '<span style="font-size:11.5px;color:#FCA5A5;">✗ Failed</span>';
+          appendMsg('model', data.error || 'Action failed.');
+        } else {
+          row.innerHTML = '<span style="font-size:11.5px;color:#6EE7B7;font-weight:700;">✓ Confirmed & Executed</span>';
+          appendMsg('model', data.reply || 'Done.');
+          history.push({ role: 'model', text: data.reply || 'Action executed.' });
+        }
+      } catch (_) {
+        row.innerHTML = '<span style="font-size:11.5px;color:#FCA5A5;">✗ Network error</span>';
+        appendMsg('model', 'Network error executing confirmed action.');
+      }
+    });
+    msgsEl.appendChild(card);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
   async function sendQuestion(text) {
     const q = (text || '').trim();
     if (!q) return;
     const auth = getAuthInfo();
-    if (!auth.url || !auth.token) {
-      appendMsg('model', 'Please sign in to your QuoteForm workspace first.');
-      return;
-    }
-
+    if (!auth.url || !auth.token) return appendMsg('model', 'Please sign in to your QuoteForm workspace first.');
     appendMsg('user', q);
     const thinking = appendMsg('model', 'Checking your live ledger...');
-    sendBtn.disabled = true;
-    input.disabled = true;
-
+    sendBtn.disabled = input.disabled = true;
     try {
       const res = await fetch(auth.url + '/functions/v1/studio-chatbot', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': 'Bearer ' + auth.token,
-        },
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + auth.token },
         body: JSON.stringify({ message: q, history: history.slice(-6) }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         thinking.textContent = data.error || 'Could not reach QuoteBoT.';
         if (data.requiresUpgrade) syncAccessView();
+      } else if (data.pendingAction) {
+        thinking.remove();
+        appendConfirmCard(data.pendingAction);
+        history.push({ role: 'user', text: q }, { role: 'model', text: data.reply || data.pendingAction.summary });
       } else {
         thinking.textContent = data.reply;
         history.push({ role: 'user', text: q }, { role: 'model', text: data.reply });
       }
-    } catch (err) {
+    } catch (_) {
       thinking.textContent = 'Network error contacting QuoteBoT.';
     } finally {
-      sendBtn.disabled = false;
-      input.disabled = false;
+      sendBtn.disabled = input.disabled = false;
       input.focus();
     }
   }

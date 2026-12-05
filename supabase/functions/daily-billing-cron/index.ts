@@ -13,7 +13,14 @@ export async function sendBillingEmail(params: {
   senderName?: string;
   replyTo?: string;
   whiteLabel?: boolean;
+  requireAutonomyPermission?: boolean;
+  allowedAutonomousEmails?: string[];
 }) {
+  if (params.requireAutonomyPermission) {
+    const t = String(params.to || '').trim().toLowerCase();
+    const ok = (params.allowedAutonomousEmails || []).map((e) => String(e).trim().toLowerCase());
+    if (!t || !ok.includes(t)) return { ok: false, skipped: true, error: 'Autonomous email blocked for ' + (t || 'unknown') + ': not permitted in QuoteBoT' };
+  }
   const apiKey = (Deno.env.get('RESEND_API_KEY') || '').trim();
   const baseFrom = (Deno.env.get('BILLING_FROM_EMAIL') || 'billing@bizkitstudio.in').trim();
   const cleanName = (params.senderName || '').replace(/["<>]/g, '').trim();
@@ -308,6 +315,8 @@ Deno.serve(async (req) => {
         senderName,
         replyTo: settings.reply_to_email || undefined,
         whiteLabel: Boolean(settings.white_label),
+        requireAutonomyPermission: true,
+        allowedAutonomousEmails: Array.isArray(settings.autonomous_email_allowlist) ? settings.autonomous_email_allowlist : [],
         html: `<p>Hi ${clientName},</p><p>Your recurring invoice <strong>${invNum}</strong> for <strong>${sub.plan_name}</strong> is ready.</p><p><strong>Amount Due:</strong> ${newInv.currency} ${total.toFixed(2)} (Due ${dueDate})</p><p><a href="${payUrl}" style="display:inline-block;padding:10px 18px;background:#234232;color:#fff;text-decoration:none;border-radius:6px;">Pay Securely Online</a></p>`,
       });
       recordEmail('retainer_invoice', invNum, mail);
@@ -376,6 +385,8 @@ Deno.serve(async (req) => {
         senderName,
         replyTo: settings.reply_to_email || undefined,
         whiteLabel: Boolean(settings.white_label),
+        requireAutonomyPermission: true,
+        allowedAutonomousEmails: Array.isArray(settings.autonomous_email_allowlist) ? settings.autonomous_email_allowlist : [],
         html: `<p>Hi ${clientName},</p><p>Friendly reminder from <strong>${senderName}</strong> that Invoice <strong>${inv.number}</strong> (${inv.currency} ${balance.toFixed(2)}) was due on ${inv.due_date}.</p><p><a href="${payUrl}" style="display:inline-block;padding:10px 18px;background:#234232;color:#fff;text-decoration:none;border-radius:6px;">Pay Now</a></p>`,
       });
       recordEmail('overdue_reminder', inv.number, mail);
@@ -433,6 +444,8 @@ Deno.serve(async (req) => {
         senderName,
         replyTo: settings.reply_to_email || undefined,
         whiteLabel: Boolean(settings.white_label),
+        requireAutonomyPermission: true,
+        allowedAutonomousEmails: Array.isArray(settings.autonomous_email_allowlist) ? settings.autonomous_email_allowlist : [],
         html: `<p>Hi ${clientName},</p><p>Just checking in on proposal <strong>${q.number}</strong> from <strong>${senderName}</strong>. Reply to this email whenever you are ready to proceed.</p>`,
       });
       recordEmail('quote_followup', q.number, mail);
