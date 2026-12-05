@@ -5183,13 +5183,28 @@
 
 
 <!-- QuoteBoT Chatbot (Business / Studio ₹12,999 Exclusive) -->
+<style id="qf-ai-anim-css">
+  #qf-ai-fab { position:relative; overflow:hidden; display:flex; align-items:center; justify-content:center; width:126px; height:42px; padding:0; border-radius:999px; background:rgba(197,164,103,0.20); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); color:#E0C482; border:1px solid rgba(197,164,103,0.55); box-shadow:0 6px 18px rgba(0,0,0,0.32); font-size:13px; font-weight:700; cursor:pointer; transition:width 0.28s cubic-bezier(0.22,1,0.36,1), background-color 0.25s ease, box-shadow 0.25s ease, transform 0.18s ease; }
+  #qf-ai-fab:hover { transform:translateY(-1px); background:rgba(197,164,103,0.28); }
+  #qf-ai-fab:active { transform:scale(0.95); }
+  #qf-ai-fab.qf-open { width:42px; background:rgba(15,23,20,0.92); box-shadow:0 8px 22px rgba(0,0,0,0.42); }
+  #qf-ai-fab .qf-fab-layer { position:absolute; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; transition:opacity 0.2s ease, transform 0.28s cubic-bezier(0.22,1,0.36,1); }
+  #qf-ai-fab .qf-fab-closed { opacity:1; transform:scale(1); }
+  #qf-ai-fab.qf-open .qf-fab-closed { opacity:0; transform:scale(0.72); pointer-events:none; }
+  #qf-ai-fab .qf-fab-open { opacity:0; font-size:17px; font-weight:600; line-height:1; transform:rotate(-90deg) scale(0.6); pointer-events:none; }
+  #qf-ai-fab.qf-open .qf-fab-open { opacity:1; transform:rotate(0deg) scale(1); }
+  #qf-ai-panel { opacity:0; transform:translateY(14px) scale(0.95); transform-origin:bottom right; pointer-events:none; visibility:hidden; transition:opacity 0.24s cubic-bezier(0.22,1,0.36,1), transform 0.28s cubic-bezier(0.22,1,0.36,1), visibility 0.28s; }
+  #qf-ai-panel.qf-open { opacity:1; transform:translateY(0) scale(1); pointer-events:auto; visibility:visible; }
+  @keyframes qfMsgIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:translateY(0); } }
+  #qf-ai-messages > * { animation:qfMsgIn 0.22s cubic-bezier(0.22,1,0.36,1) both; }
+</style>
 <div id="qf-studio-copilot-root" style="position:fixed;right:20px;bottom:20px;z-index:99990;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
-  <button id="qf-ai-fab" type="button" style="display:flex;align-items:center;justify-content:center;gap:4px;height:42px;padding:0 16px;border-radius:999px;background:rgba(197,164,103,0.20);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#E0C482;border:1px solid rgba(197,164,103,0.55);box-shadow:0 6px 18px rgba(0,0,0,0.32);font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s ease;">
-    <span style="color:#E0C482;font-size:14px;">✦</span>
-    <span>QuoteBoT</span>
+  <button id="qf-ai-fab" type="button" aria-label="Toggle QuoteBoT">
+    <span class="qf-fab-layer qf-fab-closed"><span>✦</span><span>QuoteBoT</span></span>
+    <span class="qf-fab-layer qf-fab-open">✕</span>
   </button>
 
-  <div id="qf-ai-panel" style="display:none;position:fixed;right:20px;bottom:76px;width:min(380px,calc(100vw - 32px));height:min(540px,calc(100vh - 110px));background:#15201C;color:#F7F5F0;border:1px solid rgba(212,175,55,0.55);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,0.6);flex-direction:column;overflow:hidden;">
+  <div id="qf-ai-panel" style="display:flex;position:fixed;right:20px;bottom:76px;width:min(380px,calc(100vw - 32px));height:min(540px,calc(100vh - 110px));background:#15201C;color:#F7F5F0;border:1px solid rgba(212,175,55,0.55);border-radius:16px;box-shadow:0 24px 60px rgba(0,0,0,0.6);flex-direction:column;overflow:hidden;">
     <div style="padding:14px 16px;background:#0F1714;border-bottom:1px solid rgba(212,175,55,0.22);display:flex;align-items:center;justify-content:space-between;">
       <div>
         <div style="font-size:14px;font-weight:800;color:#E0C482;">✦QuoteBoT</div>
@@ -5381,22 +5396,20 @@
     }
   }
 
-  const CLOSED_STYLE = "display:flex;align-items:center;justify-content:center;gap:4px;height:42px;padding:0 16px;border-radius:999px;background:rgba(197,164,103,0.20);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#E0C482;border:1px solid rgba(197,164,103,0.55);box-shadow:0 6px 18px rgba(0,0,0,0.32);font-size:13px;font-weight:700;cursor:pointer;transition:all 0.2s ease;";
-  const OPEN_STYLE = "display:flex;align-items:center;justify-content:center;width:42px;height:42px;padding:0;border-radius:999px;background:rgba(15,23,20,0.92);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:#E0C482;border:1px solid rgba(197,164,103,0.55);box-shadow:0 6px 18px rgba(0,0,0,0.38);font-size:17px;font-weight:600;line-height:1;cursor:pointer;transition:all 0.2s ease;";
-  const CLOSED_HTML = '<span style="color:#E0C482;font-size:14px;">✦</span><span>QuoteBoT</span>';
-  const OPEN_HTML = '<span aria-label="Close QuoteBoT">✕</span>';
-
+  let isChatOpen = false;
   function setChatOpen(open) {
-    panel.style.display = open ? 'flex' : 'none';
-    fab.style.cssText = open ? OPEN_STYLE : CLOSED_STYLE;
-    fab.innerHTML = open ? OPEN_HTML : CLOSED_HTML;
-    if (open) syncAccessView();
+    isChatOpen = Boolean(open);
+    panel.classList.toggle('qf-open', isChatOpen);
+    fab.classList.toggle('qf-open', isChatOpen);
+    if (isChatOpen) {
+      syncAccessView();
+      if (isStudioPlan()) setTimeout(function () { input.focus(); }, 220);
+    }
   }
 
-  fab.addEventListener('click', function () {
-    setChatOpen(panel.style.display !== 'flex');
-  });
+  fab.addEventListener('click', function () { setChatOpen(!isChatOpen); });
   closeBtn.addEventListener('click', function () { setChatOpen(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && isChatOpen) setChatOpen(false); });
   upgBtn.addEventListener('click', function () {
     setChatOpen(false);
     if (typeof window.openUpgradeModal === 'function') window.openUpgradeModal(false);
