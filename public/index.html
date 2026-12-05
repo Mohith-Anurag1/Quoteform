@@ -5353,6 +5353,17 @@
           row.innerHTML = '<span style="font-size:11.5px;color:#6EE7B7;font-weight:700;">✓ Confirmed & Executed</span>';
           appendMsg('model', data.reply || 'Done.');
           history.push({ role: 'model', text: data.reply || 'Action executed.' });
+          (function triggerDashboardRefresh() {
+            try {
+              if (typeof window.refreshDashboard === 'function') return window.refreshDashboard();
+              if (typeof window.loadDashboard === 'function') return window.loadDashboard();
+              if (typeof window.loadAll === 'function') return window.loadAll();
+              const btn = Array.from(document.querySelectorAll('button')).find(function (b) {
+                return b.offsetParent !== null && /refresh/i.test((b.textContent || '').trim());
+              });
+              if (btn) btn.click();
+            } catch (_) {}
+          })();
         }
       } catch (_) {
         row.innerHTML = '<span style="font-size:11.5px;color:#FCA5A5;">✗ Network error</span>';
