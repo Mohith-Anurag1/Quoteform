@@ -6718,5 +6718,168 @@
   });
 })();
 </script>
+
+<style id="qf-smartphone-ui">
+  #qf-ai-panel {
+    border-radius: 38px !important;
+    border: 7px solid #0b1711 !important;
+    box-shadow:
+      0 0 0 1.5px rgba(224, 196, 130, 0.55),
+      0 26px 60px rgba(0, 0, 0, 0.65),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+    overflow: hidden !important;
+    width: 360px !important;
+    max-width: calc(100vw - 28px) !important;
+    max-height: min(680px, calc(100vh - 96px)) !important;
+    background: linear-gradient(180deg, #0d1f16 0%, #10261c 100%) !important;
+  }
+
+  #qf-phone-statusbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 18px 6px;
+    background: #0a1811;
+    color: #e5e7eb;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.2px;
+    user-select: none;
+    flex-shrink: 0;
+  }
+
+  .qf-dynamic-island {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: #040906;
+    border: 1px solid rgba(224, 196, 130, 0.25);
+    border-radius: 999px;
+    padding: 3px 11px;
+    font-size: 10px;
+    color: #E0C482;
+    font-weight: 700;
+    box-shadow: inset 0 1px 2px rgba(255, 255, 255, 0.06);
+  }
+
+  .qf-island-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 8px #34d399;
+    animation: qfIslandPulse 2s infinite;
+  }
+
+  @keyframes qfIslandPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.45; transform: scale(0.85); }
+  }
+
+  .qf-status-icons {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: #d1d5db;
+  }
+
+  .qf-battery {
+    width: 18px;
+    height: 9px;
+    border: 1.2px solid #d1d5db;
+    border-radius: 2.5px;
+    padding: 1px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .qf-battery::after {
+    content: "";
+    position: absolute;
+    right: -3px;
+    top: 2px;
+    width: 1.5px;
+    height: 4px;
+    background: #d1d5db;
+    border-radius: 0 1px 1px 0;
+  }
+
+  .qf-battery-fill {
+    width: 85%;
+    height: 100%;
+    background: #E0C482;
+    border-radius: 1px;
+  }
+
+  #qf-phone-homebar {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 6px 0 8px;
+    background: #0f1714;
+    flex-shrink: 0;
+  }
+
+  #qf-phone-homebar span {
+    width: 108px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(224, 196, 130, 0.4);
+  }
+
+  /* Drop the phone frame on real mobile screens */
+  @media (max-width: 540px) {
+    #qf-ai-panel {
+      border-radius: 18px !important;
+      border: 1px solid rgba(224, 196, 130, 0.35) !important;
+      width: calc(100vw - 16px) !important;
+      max-height: 82dvh !important;
+    }
+    #qf-phone-statusbar,
+    #qf-phone-homebar {
+      display: none !important;
+    }
+  }
+</style>
+
+<script id="qf-smartphone-ui-script">
+(function () {
+  function mountSmartphoneChrome() {
+    var panel = document.getElementById('qf-ai-panel');
+    if (!panel || document.getElementById('qf-phone-statusbar')) return;
+
+    var statusBar = document.createElement('div');
+    statusBar.id = 'qf-phone-statusbar';
+    statusBar.innerHTML =
+      '<span id="qf-phone-clock">12:00</span>' +
+      '<div class="qf-dynamic-island"><span class="qf-island-dot"></span><span>QuoteBoT AI</span></div>' +
+      '<div class="qf-status-icons"><span>5G</span><span class="qf-battery"><span class="qf-battery-fill"></span></span></div>';
+
+    var homeBar = document.createElement('div');
+    homeBar.id = 'qf-phone-homebar';
+    homeBar.innerHTML = '<span></span>';
+
+    panel.prepend(statusBar);
+    panel.appendChild(homeBar);
+
+    function tickClock() {
+      var el = document.getElementById('qf-phone-clock');
+      if (!el) return;
+      var now = new Date();
+      el.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
+    }
+    tickClock();
+    setInterval(tickClock, 30000);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', mountSmartphoneChrome);
+  } else {
+    mountSmartphoneChrome();
+  }
+})();
+</script>
 </body>
 </html>
