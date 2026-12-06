@@ -6058,5 +6058,179 @@
   });
 })();
 </script>
+
+<script id="qf-chat-to-builder">
+(function () {
+  var PRESET_RULES = [
+    { key: 'cab',          hsn: '9964',   re: /\b(cab|taxi|trip|airport|driver|ride|sedan|suv|outstation|kms?)\b/i },
+    { key: 'logistics',    hsn: '9965',   re: /\b(logistics|freight|shipment|cargo|transport|delivery|truck|dispatch)\b/i },
+    { key: 'art',          hsn: '998386', re: /\b(photo|photography|shoot|portrait|wedding|artwork|illustration|print)\b/i },
+    { key: 'videography',  hsn: '999612', re: /\b(video|videography|reel|cinema|film|editing|color grading|4k|commercial)\b/i },
+    { key: 'games',        hsn: '998314', re: /\b(game|unity|unreal|3d|rigging|character|shader|gameplay)\b/i },
+    { key: 'software',     hsn: '998314', re: /\b(software|app|web|website|saas|sprint|api|dev|development|coding|ui|ux|bot)\b/i },
+    { key: 'tech_spares',  hsn: '8537',   re: /\b(pcb|sensor|circuit|module|electronics|industrial|technical spare|component)\b/i },
+    { key: 'auto_spares',  hsn: '8708',   re: /\b(brake|engine|oil filter|auto|car|bike|tyre|clutch|spare part|oem)\b/i },
+    { key: 'consulting',   hsn: '998311', re: /\b(consult|consulting|advisory|audit|strategy|coaching|retainer|roadmap)\b/i },
+    { key: 'construction', hsn: '9954',   re: /\b(construction|civil|painting|electrical|plumbing|interior|renovation|sq\.?ft)\b/i }
+  ];
+
+  function detectPreset(text) {
+    for (var i = 0; i < PRESET_RULES.length; i++) {
+      if (PRESET_RULES[i].re.test(text)) return PRESET_RULES[i];
+    }
+    return { key: 'general', hsn: '9983' };
+  }
+
+  function parseBillCommand(raw) {
+    var text = (raw || '').trim();
+    if (!/^(bill|invoice|quote|draft|create\s+(?:a\s+)?(?:bill|invoice|quote))\b/i.test(text)) {
+      return null;
+    }
+
+    // Extract amount (supports ₹15,000 / Rs 15000 / INR 15000 / 15000)
+    var amtMatch = text.match(/(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i) || text.match(/\b([0-9]{2,}(?:,[0-9]{2,3})*(?:\.[0-9]+)?)\b/);
+    var rate = amtMatch ? Number(amtMatch[1].replace(/,/g, '')) : 0;
+
+    // Extract description after "for ..."
+    var forMatch = text.match(/\bfor\s+(.+)$/i);
+    var description = forMatch ? forMatch[1].replace(/(?:₹|rs\.?|inr)\s*[0-9,\.]+/ig, '').trim() : '';
+
+    // Extract client name between command verb and amount/"for"
+    var cleaned = text
+      .replace(/^(?:create\s+(?:a\s+)?(?:bill|invoice|quote)|bill|invoice|quote|draft)\s+(?:to\s+|for\s+)?/i, '')
+      .replace(/\bfor\s+.+$/i, '')
+      .replace(/(?:₹|rs\.?|inr)?\s*[0-9][0-9,]*(?:\.[0-9]+)?/ig, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    var client = cleaned || 'New Client';
+    if (!description) description = 'Professional Services';
+    description = description.charAt(0).toUpperCase() + description.slice(1);
+
+    var preset = detectPreset(text);
+    return {
+      client: client,
+      description: description,
+      rate: rate > 0 ? rate : 1000,
+      qty: 1,
+      presetKey: preset.key,
+      hsn: preset.hsn
+    };
+  }
+
+  function getChatFeed() {
+    var panel = document.getElementById('qf-ai-panel');
+    var aiForm = document.getElementById('qf-ai-form');
+    var chipsBar = aiForm ? aiForm.previousElementSibling : null;
+    return (chipsBar && chipsBar.previousElementSibling) || panel;
+  }
+
+  function fillBuilderFromDraft(draft) {
+    // 1. Switch Industry Preset
+    var presetSel = document.getElementById('f-industry-preset');
+    if (presetSel) {
+      presetSel.value = draft.presetKey;
+      if (typeof window.applyIndustryPreset === 'function') {
+        window.applyIndustryPreset(draft.presetKey);
+      }
+      presetSel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    // 2. Fill Client Name
+    var clientEl = document.getElementById('f-client-name');
+    if (clientEl) {
+      clientEl.value = draft.client;
+      clientEl.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    // 3. Fill Line Item (reuse empty first row or add a new one)
+    var container = document.getElementById('line-items-container');
+    if (container) {
+      var targetRow = container.lastElementChild;
+      var needsNewRow = !targetRow;
+      if (targetRow) {
+        var existingInputs = targetRow.querySelectorAll('input');
+        if (existingInputs.length >= 1 && existingInputs[0].value.trim() !== '') {
+          needsNewRow = true;
+        }
+      }
+      if (needsNewRow && typeof window.addLineItem === 'function') {
+        window.addLineItem();
+        targetRow = container.lastElementChild;
+      }
+      if (targetRow) {
+        var inputs = targetRow.querySelectorAll('input');
+        if (inputs.length >= 4) {
+          inputs[0].value = draft.description;
+          inputs[1].value = draft.hsn;
+          inputs[2].value = draft.qty;
+          inputs[3].value = draft.rate;
+          inputs.forEach(function (inp) {
+            inp.dispatchEvent(new Event('input', { bubbles: true }));
+          });
+        }
+      }
+    }
+
+    if (typeof window.recalcBuilder === 'function') {
+      window.recalcBuilder();
+    }
+
+    if (clientEl && typeof clientEl.scrollIntoView === 'function') {
+      clientEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  document.addEventListener('submit', function (e) {
+    if (!e.target || e.target.id !== 'qf-ai-form') return;
+    var input = document.getElementById('qf-ai-input');
+    if (!input) return;
+
+    var draft = parseBillCommand(input.value);
+    if (!draft) return; // Let normal QuoteBoT Q&A proceed untouched
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var userPrompt = input.value.trim();
+    input.value = '';
+
+    var feed = getChatFeed();
+    if (!feed) return;
+
+    // Show user message bubble
+    var userBubble = document.createElement('div');
+    userBubble.style.cssText = 'background:rgba(255,255,255,0.08);border-radius:10px;padding:8px 11px;margin:8px 0;font-size:12.5px;color:#f3f4f6;text-align:right;';
+    userBubble.textContent = userPrompt;
+    feed.appendChild(userBubble);
+
+    // Show 1-Click Confirmation Draft Card
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#10261c;border:1px solid rgba(224,196,130,0.45);border-radius:12px;padding:11px 12px;margin:8px 0;font-size:12.5px;line-height:1.45;color:#f3f4f6;';
+    card.innerHTML =
+      '<div style="color:#E0C482;font-weight:800;font-size:12px;margin-bottom:6px;">+QuoteBoT Draft Ready (1-Click Confirm)</div>' +
+      '<div><strong>Client:</strong> ' + draft.client + '</div>' +
+      '<div><strong>Preset:</strong> ' + draft.presetKey.replace('_', ' ') + ' &nbsp;|&nbsp; <strong>HSN/SAC:</strong> ' + draft.hsn + '</div>' +
+      '<div><strong>Item:</strong> ' + draft.description + '</div>' +
+      '<div><strong>Amount:</strong> ₹' + draft.rate.toLocaleString('en-IN') + ' (Qty ' + draft.qty + ')</div>' +
+      '<div style="display:flex;gap:8px;margin-top:9px;">' +
+        '<button type="button" class="qf-confirm-fill" style="background:#E0C482;color:#10261c;border:none;border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;">1-Click Fill Builder</button>' +
+        '<button type="button" class="qf-cancel-fill" style="background:rgba(224,196,130,0.14);color:#E0C482;border:1px solid rgba(224,196,130,0.35);border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;">Cancel</button>' +
+      '</div>';
+
+    card.querySelector('.qf-confirm-fill').addEventListener('click', function () {
+      fillBuilderFromDraft(draft);
+      card.innerHTML = '<div style="color:#E0C482;font-weight:700;">✓ Filled builder for ' + draft.client + ' (₹' + draft.rate.toLocaleString('en-IN') + '). Review and click Generate when ready.</div>';
+    });
+
+    card.querySelector('.qf-cancel-fill').addEventListener('click', function () {
+      card.remove();
+    });
+
+    feed.appendChild(card);
+    feed.scrollTop = feed.scrollHeight;
+  }, true);
+})();
+</script>
 </body>
 </html>
