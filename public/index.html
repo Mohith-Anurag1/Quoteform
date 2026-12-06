@@ -5717,5 +5717,306 @@
   });
 })();
 </script>
+
+<style>
+  .qf-briefing-card {
+    background: #10261c;
+    color: #f3f4f6;
+    border: 1px solid rgba(224, 196, 130, 0.45);
+    border-radius: 12px;
+    padding: 12px 13px;
+    margin: 8px 0;
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .qf-briefing-title {
+    color: #E0C482;
+    font-weight: 800;
+    font-size: 13px;
+    margin-bottom: 4px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .qf-briefing-time {
+    font-size: 10.5px;
+    font-weight: 500;
+    color: #9ca3af;
+  }
+  .qf-briefing-list {
+    margin: 8px 0;
+    padding-left: 16px;
+  }
+  .qf-briefing-list li {
+    margin-bottom: 5px;
+  }
+  .qf-briefing-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .qf-briefing-btn {
+    background: #E0C482;
+    color: #10261c;
+    border: none;
+    border-radius: 7px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .qf-briefing-btn.secondary {
+    background: rgba(224, 196, 130, 0.14);
+    color: #E0C482;
+    border: 1px solid rgba(224, 196, 130, 0.35);
+  }
+</style>
+
+<script id="qf-hourly-bot-engine">
+(function () {
+  var ONE_HOUR_MS = 60 * 60 * 1000;
+  var LAST_SCAN_KEY = 'qf_last_hourly_todo_scan';
+  var GREETED_SESSION_KEY = 'qf_bot_greeted_this_login';
+
+  function getGreeting() {
+    var h = new Date().getHours();
+    if (h < 12) return 'Good morning';
+    if (h < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  function isWorkspaceLoggedIn() {
+    var clientInput = document.getElementById('f-client-name');
+    if (!clientInput) return false;
+    var rect = clientInput.getBoundingClientRect();
+    if (rect.width === 0 && rect.height === 0) return false;
+    // Ensure no full-screen login/auth modal is currently blocking the workspace
+    var authModal = document.querySelector('#auth-modal:not(.hidden), #login-overlay:not(.hidden), [data-auth-screen]:not(.hidden)');
+    if (authModal && authModal.offsetParent !== null) return false;
+    return true;
+  }
+
+  function findBotPanelAndFeed() {
+    var header = Array.from(document.querySelectorAll('div, span')).find(function (el) {
+      return el.children.length === 0 &&
+        /^\+?QuoteBoT$/i.test((el.textContent || '').trim()) &&
+        !el.closest('#qf-ai-fab');
+    });
+    var panel = header
+      ? (header.closest('[id*="qf-ai"], [class*="qf-ai"], [style*="position: fixed"], [style*="position:fixed"]') || header.parentElement.parentElement)
+      : null;
+    var feed = panel
+      ? (panel.querySelector('[id*="msg"], [id*="chat"], [id*="messages"], [id*="body"], [style*="overflow-y"]') || panel)
+      : null;
+    return { panel: panel, feed: feed };
+  }
+
+  function isBotOpen() {
+    var refs = findBotPanelAndFeed();
+    if (!refs.panel) return false;
+    var style = window.getComputedStyle(refs.panel);
+    return style.display !== 'none' && style.visibility !== 'hidden' && refs.panel.offsetParent !== null;
+  }
+
+  function openBotDrawer() {
+    var fab = document.getElementById('qf-ai-fab');
+    if (fab && !isBotOpen()) {
+      fab.click();
+    }
+  }
+
+  function scanEntireWorkspace() {
+    var todos = [];
+    var stats = {
+      unpaidInvoices: 0,
+      unpaidTotal: 0,
+      pendingQuotes: 0,
+      lowStock: 0,
+      missingClientContact: 0,
+      activeRetainers: 0
+    };
+
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i) || '';
+        var raw = localStorage.getItem(key);
+        if (!raw || (raw[0] !== '[' && raw[0] !== '{')) continue;
+        var data;
+        try { data = JSON.parse(raw); } catch (e) { continue; }
+
+        var invoices = Array.isArray(data) && /invoice|bill/i.test(key)
+          ? data
+          : (Array.isArray(data.invoices) ? data.invoices : []);
+        invoices.forEach(function (inv) {
+          if (!inv) return;
+          var st = String(inv.status || '').toLowerCase();
+          var type = String(inv.type || inv.docType || '').toLowerCase();
+          if (type.indexOf('quote') !== -1 && (st === 'draft' || st === 'sent' || st === 'pending')) {
+            stats.pendingQuotes++;
+          } else if (st === 'unpaid' || st === 'overdue' || st === 'pending') {
+            stats.unpaidInvoices++;
+            stats.unpaidTotal += Number(inv.total || inv.amount || 0) || 0;
+          }
+        });
+
+        var quotes = Array.isArray(data.quotes) ? data.quotes : [];
+        quotes.forEach(function (q) {
+          if (q && !/accepted|converted|paid/i.test(String(q.status || ''))) stats.pendingQuotes++;
+        });
+
+        var inventory = Array.isArray(data.inventory) ? data.inventory : (Array.isArray(data.items) ? data.items : []);
+        inventory.forEach(function (item) {
+          if (item && typeof item.stock !== 'undefined' && Number(item.stock) <= 3) stats.lowStock++;
+        });
+
+        var clients = Array.isArray(data.clients) ? data.clients : [];
+        clients.forEach(function (c) {
+          if (c && !c.whatsapp && !c.phone && !c.email) stats.missingClientContact++;
+        });
+
+        var subs = Array.isArray(data.subscriptions) ? data.subscriptions : [];
+        subs.forEach(function (s) {
+          if (s && /active/i.test(String(s.status || ''))) stats.activeRetainers++;
+        });
+      }
+    } catch (e) {}
+
+    if (stats.unpaidInvoices > 0) {
+      var amtText = stats.unpaidTotal > 0 ? ' (₹' + stats.unpaidTotal.toLocaleString('en-IN') + ')' : '';
+      todos.push('Follow up on ' + stats.unpaidInvoices + ' unpaid invoice' + (stats.unpaidInvoices > 1 ? 's' : '') + amtText + ' — ask me to draft reminders for 1-click approval.');
+    }
+    if (stats.pendingQuotes > 0) {
+      todos.push('Convert ' + stats.pendingQuotes + ' open quote' + (stats.pendingQuotes > 1 ? 's' : '') + ' into paid invoices with a quick client nudge.');
+    }
+    if (stats.lowStock > 0) {
+      todos.push('Restock ' + stats.lowStock + ' low-inventory item' + (stats.lowStock > 1 ? 's' : '') + ' before quoting new orders.');
+    }
+    if (stats.missingClientContact > 0) {
+      todos.push('Add WhatsApp or email details to ' + stats.missingClientContact + ' saved client' + (stats.missingClientContact > 1 ? 's' : '') + ' so 1-click reminders work.');
+    }
+    if (stats.activeRetainers > 0) {
+      todos.push('Review ' + stats.activeRetainers + ' active retainer' + (stats.activeRetainers > 1 ? 's' : '') + ' to ensure upcoming billing is queued.');
+    }
+
+    var clientEl = document.getElementById('f-client-name');
+    if (clientEl && !clientEl.value.trim()) {
+      todos.push('Ready to bill? Tell me the client, service, and amount in one line to draft a GST invoice.');
+    } else if (clientEl && clientEl.value.trim()) {
+      todos.push('Finish & preview your active draft for "' + clientEl.value.trim() + '" before sending.');
+    }
+
+    if (todos.length === 0) {
+      todos.push('All caught up! Everything across invoices, quotes, and inventory looks clean.');
+    }
+    return todos;
+  }
+
+  function postBriefingToBot(reason, shouldAutoOpen) {
+    var todos = scanEntireWorkspace();
+    var timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    var activeTag = document.activeElement ? document.activeElement.tagName : '';
+    var userIsTyping = (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT');
+
+    if (shouldAutoOpen && !userIsTyping) {
+      openBotDrawer();
+    }
+
+    setTimeout(function () {
+      var refs = findBotPanelAndFeed();
+      if (refs.feed) {
+        var oldCard = refs.feed.querySelector('[data-qf-hourly-card="latest"]');
+        if (oldCard) oldCard.removeAttribute('data-qf-hourly-card');
+
+        var card = document.createElement('div');
+        card.className = 'qf-briefing-card';
+        card.setAttribute('data-qf-hourly-card', 'latest');
+
+        var headline = reason === 'login'
+          ? (getGreeting() + '! Here is your QuoteForm To-Do briefing:')
+          : 'Hourly Workspace To-Do Scan';
+
+        var listHtml = todos.map(function (t) { return '<li>' + t + '</li>'; }).join('');
+        card.innerHTML =
+          '<div class="qf-briefing-title"><span>' + headline + '</span><span class="qf-briefing-time">' + timeLabel + '</span></div>' +
+          '<ul class="qf-briefing-list">' + listHtml + '</ul>' +
+          '<div class="qf-briefing-actions">' +
+            '<button type="button" class="qf-briefing-btn" onclick="window.qfRunHourlyScan(true)">Scan Again Now</button>' +
+            '<button type="button" class="qf-briefing-btn secondary" onclick="this.closest(\'.qf-briefing-card\').remove()">Dismiss</button>' +
+          '</div>';
+
+        refs.feed.appendChild(card);
+        refs.feed.scrollTop = refs.feed.scrollHeight;
+      }
+
+      if (userIsTyping && typeof window.qfShowNudge === 'function') {
+        window.qfShowNudge(
+          'hourly_' + Date.now(),
+          'Hourly QuoteBoT scan found ' + todos.length + ' to-do item' + (todos.length > 1 ? 's' : '') + '.',
+          'View Briefing',
+          function () { openBotDrawer(); }
+        );
+      }
+
+      try { localStorage.setItem(LAST_SCAN_KEY, String(Date.now())); } catch (e) {}
+    }, 350);
+  }
+
+  window.qfRunHourlyScan = function (forceOpen) {
+    postBriefingToBot('hourly', Boolean(forceOpen));
+  };
+
+  function startProactiveLifecycle() {
+    // 1. Greet & auto-open once per login session
+    var alreadyGreeted = false;
+    try { alreadyGreeted = sessionStorage.getItem(GREETED_SESSION_KEY) === '1'; } catch (e) {}
+    if (!alreadyGreeted) {
+      try { sessionStorage.setItem(GREETED_SESSION_KEY, '1'); } catch (e) {}
+      postBriefingToBot('login', true);
+    } else {
+      // Catch up if more than 1 hour elapsed since last scan
+      var last = 0;
+      try { last = Number(localStorage.getItem(LAST_SCAN_KEY) || 0); } catch (e) {}
+      if (Date.now() - last >= ONE_HOUR_MS) {
+        postBriefingToBot('hourly', true);
+      }
+    }
+
+    // 2. Run every 1 hour while workspace is open
+    setInterval(function () {
+      if (isWorkspaceLoggedIn()) {
+        postBriefingToBot('hourly', true);
+      }
+    }, ONE_HOUR_MS);
+
+    // 3. Catch up if user returns to the tab after 1+ hour
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible' || !isWorkspaceLoggedIn()) return;
+      var last = 0;
+      try { last = Number(localStorage.getItem(LAST_SCAN_KEY) || 0); } catch (e) {}
+      if (Date.now() - last >= ONE_HOUR_MS) {
+        postBriefingToBot('hourly', true);
+      }
+    });
+  }
+
+  // Wait until user finishes logging in and the workspace is visible
+  window.addEventListener('DOMContentLoaded', function () {
+    var started = false;
+    function tryStart() {
+      if (started) return;
+      if (isWorkspaceLoggedIn()) {
+        started = true;
+        setTimeout(startProactiveLifecycle, 800);
+      }
+    }
+    tryStart();
+    var checkTimer = setInterval(function () {
+      if (started) { clearInterval(checkTimer); return; }
+      tryStart();
+    }, 1000);
+  });
+})();
+</script>
 </body>
 </html>
