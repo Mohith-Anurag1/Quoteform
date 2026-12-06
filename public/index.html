@@ -7039,5 +7039,65 @@
   });
 })();
 </script>
+
+<script id="qf-upgrade-modal-sync">
+(function () {
+  var PRO_FEATURES = [
+    '✓ <strong>No Watermark</strong> — clean, unbranded PDF invoices &amp; receipts',
+    '✓ <strong>Semi-Autonomous Smartphone QuoteBoT</strong> (1-click Chat-to-Builder Auto-Fill, hourly scans &amp; Quick-Start Bible)',
+    '✓ Unlimited GST &amp; international invoices (11 Industry Presets + smart HSN/SAC auto-handling)',
+    '✓ 1-click Quote-to-Invoice conversion &amp; direct-payout links (Razorpay, Stripe, UPI)',
+    '✓ 1-click WhatsApp &amp; email dispatch + manual reminders',
+    '✓ Cloud sync, auto SKU stock deduction &amp; GSTR-1 CSV export',
+    '✓ 1 owner seat • Full 1-click control over every send'
+  ];
+
+  var STUDIO_FEATURES = [
+    '✓ Everything in Pro / Solo (₹4,999) + <strong>No Watermark &amp; Full White-Label</strong> (hide QuoteForm footer, custom sender &amp; reply-to)',
+    '✓ <strong>Fully Autonomous QuoteBoT Concierge</strong> ("At Your Service" with review confirmation &amp; Business Name Dynamic Island)',
+    '✓ Autonomous 09:00 IST retainer engine (auto-issue &amp; email) + auto-generated payment links',
+    '✓ Smart overdue dunning (every 3 days, max 4) + automated 3-day quote follow-ups',
+    '✓ Per-email autonomy control (09:00 IST emails run only for email IDs you permit)',
+    '✓ WhatsApp webhook alerts + 5 team seats &amp; read-only CA access'
+  ];
+
+  function updateUpgradeModal() {
+    var headings = document.querySelectorAll('h1, h2, h3, div');
+    var modalRoot = null;
+    for (var i = 0; i < headings.length; i++) {
+      if ((headings[i].textContent || '').trim() === 'Upgrade QuoteForm') {
+        modalRoot = headings[i].closest('[id*="modal"], [class*="modal"], .fixed') || headings[i].parentElement.parentElement;
+        if (!document.getElementById('qf-upgrade-wm-banner')) {
+          var banner = document.createElement('div');
+          banner.id = 'qf-upgrade-wm-banner';
+          banner.style.cssText = 'margin:8px 0 16px;padding:9px 12px;border-radius:10px;background:rgba(224,196,130,0.12);border:1px solid rgba(224,196,130,0.35);color:#E0C482;font-size:12px;line-height:1.45;';
+          banner.innerHTML = '<strong>Free Plan:</strong> Includes 5 free invoices (with QuoteForm watermark) + 3 free Autonomous Mode preview actions. &nbsp;|&nbsp; <strong>🎄 Christmas &amp; New Year Offer:</strong> ₹1,000 OFF paid plans.';
+          headings[i].insertAdjacentElement('afterend', banner);
+        }
+        break;
+      }
+    }
+    if (!modalRoot) return;
+
+    var lists = modalRoot.querySelectorAll('ul');
+    if (lists.length >= 2) {
+      lists[0].innerHTML = PRO_FEATURES.map(function (item) {
+        return '<li style="margin-bottom:7px;">' + item + '</li>';
+      }).join('');
+      lists[1].innerHTML = STUDIO_FEATURES.map(function (item) {
+        return '<li style="margin-bottom:7px;">' + item + '</li>';
+      }).join('');
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    updateUpgradeModal();
+    setTimeout(updateUpgradeModal, 1200);
+    document.addEventListener('click', function () {
+      setTimeout(updateUpgradeModal, 150);
+    });
+  });
+})();
+</script>
 </body>
 </html>
