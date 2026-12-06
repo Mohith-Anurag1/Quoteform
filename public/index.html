@@ -7099,5 +7099,88 @@
   });
 })();
 </script>
-</body>
+<script id="qf-biz-setup-nudge">
+(function () {
+  var DISMISS_KEY = 'qf_biz_setup_nudge_dismissed';
+  function getSavedBizName() {
+    try {
+      var el = document.querySelector('#s-biz-name,#biz-name,#business-name,#f-biz-name,input[id*="biz"][id*="name" i],input[placeholder*="Business Name" i]');
+      if (el && el.value && el.value.trim()) return el.value.trim();
+      var g = (window.bizProfile && (window.bizProfile.business_name || window.bizProfile.name)) ||
+              (window.businessSettings && (window.businessSettings.business_name || window.businessSettings.name)) ||
+              (window.meta && (window.meta.businessName || window.meta.business_name));
+      if (g && String(g).trim()) return String(g).trim();
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (!/biz|business|profile|settings|meta|company/i.test(k)) continue;
+        var raw = localStorage.getItem(k);
+        if (!raw || raw[0] !== '{') continue;
+        var o = JSON.parse(raw);
+        var n = o.business_name || o.businessName || o.company_name || o.companyName || o.bizName;
+        if (n && typeof n === 'string' && n.trim()) return n.trim();
+      }
+    } catch (e) {}
+    return '';
+  }
+  function refreshIsland(bizName) {
+    var island = document.getElementById('qf-island-name');
+    if (!island || !bizName) return;
+    var c = bizName.trim();
+    if (c.length > 14) c = c.split(/\s+/)[0].slice(0, 14);
+    island.textContent = c.charAt(0).toUpperCase() + c.slice(1) + "'s AI";
+    document.querySelectorAll('.qf-biz-nudge-card').forEach(function (el) { el.remove(); });
+  }
+  function getFeed() {
+    var p = document.getElementById('qf-ai-panel'), f = document.getElementById('qf-ai-form');
+    var c = f ? f.previousElementSibling : null;
+    return (c && c.previousElementSibling) || p;
+  }
+  function openSettings() {
+    var items = document.querySelectorAll('aside button,aside a,nav button,nav a,#sidebar button,#sidebar a,div,span');
+    for (var i = 0; i < items.length; i++) {
+      if (items[i].children.length <= 2 && /^Business\s*&\s*GST\s*Settings$/i.test((items[i].textContent || '').trim())) {
+        items[i].click(); break;
+      }
+    }
+    setTimeout(function () {
+      var el = document.querySelector('#s-biz-name,#biz-name,#business-name,#f-biz-name,input[id*="biz"][id*="name" i],input[placeholder*="Business Name" i]');
+      if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); }
+    }, 350);
+  }
+  function showNudge() {
+    try { if (sessionStorage.getItem(DISMISS_KEY) === '1') return; } catch (e) {}
+    if (getSavedBizName()) return;
+    var feed = getFeed();
+    if (!feed || feed.querySelector('.qf-biz-nudge-card')) return;
+    var card = document.createElement('div');
+    card.className = 'qf-biz-nudge-card';
+    card.style.cssText = 'background:linear-gradient(135deg,#10261c,#17392a);border:1px solid rgba(224,196,130,0.55);border-radius:12px;padding:11px 12px;margin:8px 0;font-size:12.5px;line-height:1.45;color:#f3f4f6;';
+    card.innerHTML =
+      '<div style="color:#E0C482;font-weight:800;font-size:12.5px;margin-bottom:4px;">✦ Quick Setup: Add Your Business &amp; GST Settings</div>' +
+      '<div style="color:#d1d5db;margin-bottom:9px;">Add your Business Name &amp; GSTIN first for the best experience — it personalizes your AI assistant, brands your PDFs, and auto-calculates GST.</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button type="button" class="qf-open-biz" style="background:#E0C482;color:#10261c;border:none;border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:800;cursor:pointer;">Open Business &amp; GST Settings</button>' +
+        '<button type="button" class="qf-skip-biz" style="background:rgba(224,196,130,0.14);color:#E0C482;border:1px solid rgba(224,196,130,0.35);border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;">Later</button>' +
+      '</div>';
+    card.querySelector('.qf-open-biz').addEventListener('click', openSettings);
+    card.querySelector('.qf-skip-biz').addEventListener('click', function () {
+      try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch (e) {}
+      card.remove();
+    });
+    feed.appendChild(card);
+    feed.scrollTop = feed.scrollHeight;
+  }
+  document.addEventListener('change', function (e) {
+    if (!e.target || e.target.tagName !== 'INPUT') return;
+    if (/biz.*name|business.*name/.test(((e.target.id || '') + ' ' + (e.target.placeholder || '')).toLowerCase()) && e.target.value.trim()) {
+      refreshIsland(e.target.value.trim());
+    }
+  }, true);
+  window.addEventListener('DOMContentLoaded', function () {
+    setTimeout(showNudge, 2500);
+    var fab = document.getElementById('qf-ai-fab');
+    if (fab) fab.addEventListener('click', function () { setTimeout(showNudge, 900); });
+  });
+})();
+</script></body>
 </html>
