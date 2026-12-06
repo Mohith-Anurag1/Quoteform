@@ -6846,6 +6846,108 @@
 
 <script id="qf-smartphone-ui-script">
 (function () {
+  function getUserFirstName() {
+    try {
+      // 1. Check Supabase auth session in localStorage for full_name / name / email
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (!/sb-|supabase|auth|user/i.test(k)) continue;
+        var raw = localStorage.getItem(k);
+        if (!raw || raw[0] !== '{') continue;
+        var parsed = JSON.parse(raw);
+        var u = (parsed && parsed.user) || (parsed && parsed.currentSession && parsed.currentSession.user) || parsed;
+        if (u) {
+          var meta = u.user_metadata || {};
+          var fullName = meta.full_name || meta.name || u.name || '';
+          if (fullName && typeof fullName === 'string') {
+            var first = fullName.trim().split(/\s+/)[0];
+            if (first) return first.charAt(0).toUpperCase() + first.slice(1);
+          }
+          if (u.email && typeof u.email === 'string') {
+            var handle = u.email.split('@')[0].replace(/[._-]+/g, ' ').replace(/[0-9]+$/g, '').trim().split(/\s+/)[0];
+            if (handle) return handle.charAt(0).toUpperCase() + handle.slice(1);
+          }
+        }
+      }
+    } catch (e) {}
+
+    // 2. Fallback: read email shown in the sidebar
+    try {
+      var sidebar = document.querySelector('aside, nav, #sidebar') || document.body;
+      var emailMatch = (sidebar.innerText || '').match(/([a-zA-Z0-9._%+-]+)@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
+      if (emailMatch && emailMatch[1]) {
+        var clean = emailMatch[1].replace(/[._-]+/g, ' ').replace(/[0-9]+$/g, '').trim().split(/\s+/)[0];
+        if (clean) return clean.charAt(0).toUpperCase() + clean.slice(1);
+      }
+    } catch (e) {}
+
+    return '';
+  }
+
+  function updateIslandName() {
+    var nameEl = document.getElementById('qf-island-name');
+    if (!nameEl) return;
+    var first = getUserFirstName();
+    nameEl.textContent = first ? (first + "'s AI") : 'QuoteBoT AI';
+  }
+
+  function updateNetworkLabel() {
+    var netEl = document.getElementById('qf-net-label');
+    if (!netEl) return;
+    if (!navigator.onLine) {
+      netEl.textContent = 'Offline';
+      return;
+    }
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn) {
+      var t = String(conn.type || '').toLowerCase();
+      if (t === 'cellular') {
+        netEl.textContent = 'Hotspot';
+        return;
+      }
+      if (t === 'wifi') {
+        netEl.textContent = 'Wi-Fi';
+        return;
+      }
+      if (t === 'ethernet') {
+        netEl.textContent = 'LAN';
+        return;
+      }
+    }
+    netEl.textContent = 'Wi-Fi';
+  }
+
+  function syncDeviceBattery() {
+    var fillEl = document.getElementById('qf-battery-fill');
+    var pctEl = document.getElementById('qf-battery-pct');
+    if (!fillEl) return;
+
+    if (!navigator.getBattery) {
+      fillEl.style.width = '85%';
+      return;
+    }
+
+    navigator.getBattery().then(function (battery) {
+      function renderBattery() {
+        var pct = Math.round((battery.level || 0) * 100);
+        fillEl.style.width = Math.max(8, pct) + '%';
+        if (battery.charging) {
+          fillEl.style.background = '#34d399';
+          if (pctEl) pctEl.textContent = pct + '%⚡';
+        } else if (pct <= 20) {
+          fillEl.style.background = '#f87171';
+          if (pctEl) pctEl.textContent = pct + '%';
+        } else {
+          fillEl.style.background = '#E0C482';
+          if (pctEl) pctEl.textContent = pct + '%';
+        }
+      }
+      renderBattery();
+      battery.addEventListener('levelchange', renderBattery);
+      battery.addEventListener('chargingchange', renderBattery);
+    }).catch(function () {});
+  }
+
   function mountSmartphoneChrome() {
     var panel = document.getElementById('qf-ai-panel');
     if (!panel || document.getElementById('qf-phone-statusbar')) return;
@@ -6854,8 +6956,8 @@
     statusBar.id = 'qf-phone-statusbar';
     statusBar.innerHTML =
       '<span id="qf-phone-clock">12:00</span>' +
-      '<div class="qf-dynamic-island"><span class="qf-island-dot"></span><span>QuoteBoT AI</span></div>' +
-      '<div class="qf-status-icons"><span>5G</span><span class="qf-battery"><span class="qf-battery-fill"></span></span></div>';
+      '<div class="qf-dynamic-island"><span class="qf-island-dot"></span><span id="qf-island-name">QuoteBoT AI</span></div>' +
+      '<div class="qf-status-icons"><span id="qf-net-label">Wi-Fi</span><span id="qf-battery-pct" style="font-size:10px;"></span><span class="qf-battery"><span id="qf-battery-fill" class="qf-battery-fill"></span></span></div>';
 
     var homeBar = document.createElement('div');
     homeBar.id = 'qf-phone-homebar';
@@ -6872,6 +6974,19 @@
     }
     tickClock();
     setInterval(tickClock, 30000);
+
+    syncDeviceBattery();
+    updateNetworkLabel();
+    updateIslandName();
+    setTimeout(updateIslandName, 1500);
+    setTimeout(updateIslandName, 3500);
+
+    window.addEventListener('online', updateNetworkLabel);
+    window.addEventListener('offline', updateNetworkLabel);
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn && typeof conn.addEventListener === 'function') {
+      conn.addEventListener('change', updateNetworkLabel);
+    }
   }
 
   if (document.readyState === 'loading') {
