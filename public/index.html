@@ -5777,7 +5777,8 @@
 (function () {
   var ONE_HOUR_MS = 60 * 60 * 1000;
   var LAST_SCAN_KEY = 'qf_last_hourly_todo_scan';
-  var GREETED_SESSION_KEY = 'qf_bot_greeted_this_login';
+  var greetedThisLogin = false;
+  var hourlyTimerStarted = false;
 
   function getGreeting() {
     var h = new Date().getHours();
@@ -5787,42 +5788,36 @@
   }
 
   function isWorkspaceLoggedIn() {
-    var clientInput = document.getElementById('f-client-name');
-    if (!clientInput) return false;
-    var rect = clientInput.getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) return false;
-    // Ensure no full-screen login/auth modal is currently blocking the workspace
-    var authModal = document.querySelector('#auth-modal:not(.hidden), #login-overlay:not(.hidden), [data-auth-screen]:not(.hidden)');
-    if (authModal && authModal.offsetParent !== null) return false;
-    return true;
+    var authScreen = document.getElementById('auth-screen');
+    if (authScreen) {
+      var st = window.getComputedStyle(authScreen);
+      if (!authScreen.classList.contains('hidden') && st.display !== 'none' && st.visibility !== 'hidden') {
+        return false;
+      }
+    }
+    return Boolean(document.getElementById('qf-ai-fab'));
   }
 
-  function findBotPanelAndFeed() {
-    var header = Array.from(document.querySelectorAll('div, span')).find(function (el) {
-      return el.children.length === 0 &&
-        /^\+?QuoteBoT$/i.test((el.textContent || '').trim()) &&
-        !el.closest('#qf-ai-fab');
-    });
-    var panel = header
-      ? (header.closest('[id*="qf-ai"], [class*="qf-ai"], [style*="position: fixed"], [style*="position:fixed"]') || header.parentElement.parentElement)
-      : null;
+  function getBotRefs() {
+    var fab = document.getElementById('qf-ai-fab');
+    var panel = document.getElementById('qf-ai-panel');
     var feed = panel
-      ? (panel.querySelector('[id*="msg"], [id*="chat"], [id*="messages"], [id*="body"], [style*="overflow-y"]') || panel)
+      ? (panel.querySelector('#qf-ai-messages, [id*="msg"], [id*="chat"], [style*="overflow-y"]') || panel)
       : null;
-    return { panel: panel, feed: feed };
+    return { fab: fab, panel: panel, feed: feed };
   }
 
   function isBotOpen() {
-    var refs = findBotPanelAndFeed();
+    var refs = getBotRefs();
     if (!refs.panel) return false;
-    var style = window.getComputedStyle(refs.panel);
-    return style.display !== 'none' && style.visibility !== 'hidden' && refs.panel.offsetParent !== null;
+    var st = window.getComputedStyle(refs.panel);
+    return !refs.panel.classList.contains('hidden') && st.display !== 'none' && st.visibility !== 'hidden' && st.opacity !== '0';
   }
 
   function openBotDrawer() {
-    var fab = document.getElementById('qf-ai-fab');
-    if (fab && !isBotOpen()) {
-      fab.click();
+    var refs = getBotRefs();
+    if (refs.fab && !isBotOpen()) {
+      refs.fab.click();
     }
   }
 
@@ -5916,22 +5911,17 @@
     var todos = scanEntireWorkspace();
     var timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
     var activeTag = document.activeElement ? document.activeElement.tagName : '';
-    var userIsTyping = (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT');
+    var userIsTyping = (reason !== 'login') && (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT');
 
     if (shouldAutoOpen && !userIsTyping) {
       openBotDrawer();
     }
 
     setTimeout(function () {
-      var refs = findBotPanelAndFeed();
+      var refs = getBotRefs();
       if (refs.feed) {
-        var oldCard = refs.feed.querySelector('[data-qf-hourly-card="latest"]');
-        if (oldCard) oldCard.removeAttribute('data-qf-hourly-card');
-
         var card = document.createElement('div');
         card.className = 'qf-briefing-card';
-        card.setAttribute('data-qf-hourly-card', 'latest');
-
         var headline = reason === 'login'
           ? (getGreeting() + '! Here is your QuoteForm To-Do briefing:')
           : 'Hourly Workspace To-Do Scan';
@@ -5966,30 +5956,16 @@
     postBriefingToBot('hourly', Boolean(forceOpen));
   };
 
-  function startProactiveLifecycle() {
-    // 1. Greet & auto-open once per login session
-    var alreadyGreeted = false;
-    try { alreadyGreeted = sessionStorage.getItem(GREETED_SESSION_KEY) === '1'; } catch (e) {}
-    if (!alreadyGreeted) {
-      try { sessionStorage.setItem(GREETED_SESSION_KEY, '1'); } catch (e) {}
-      postBriefingToBot('login', true);
-    } else {
-      // Catch up if more than 1 hour elapsed since last scan
-      var last = 0;
-      try { last = Number(localStorage.getItem(LAST_SCAN_KEY) || 0); } catch (e) {}
-      if (Date.now() - last >= ONE_HOUR_MS) {
-        postBriefingToBot('hourly', true);
-      }
-    }
+  function startHourlyLoopOnce() {
+    if (hourlyTimerStarted) return;
+    hourlyTimerStarted = true;
 
-    // 2. Run every 1 hour while workspace is open
     setInterval(function () {
       if (isWorkspaceLoggedIn()) {
         postBriefingToBot('hourly', true);
       }
     }, ONE_HOUR_MS);
 
-    // 3. Catch up if user returns to the tab after 1+ hour
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState !== 'visible' || !isWorkspaceLoggedIn()) return;
       var last = 0;
@@ -6000,21 +5976,26 @@
     });
   }
 
-  // Wait until user finishes logging in and the workspace is visible
-  window.addEventListener('DOMContentLoaded', function () {
-    var started = false;
-    function tryStart() {
-      if (started) return;
-      if (isWorkspaceLoggedIn()) {
-        started = true;
-        setTimeout(startProactiveLifecycle, 800);
-      }
+  function watchAuthState() {
+    if (!isWorkspaceLoggedIn()) {
+      // Reset whenever the user is on #auth-screen (including after Sign out)
+      greetedThisLogin = false;
+      return;
     }
-    tryStart();
-    var checkTimer = setInterval(function () {
-      if (started) { clearInterval(checkTimer); return; }
-      tryStart();
-    }, 1000);
+    if (!greetedThisLogin) {
+      greetedThisLogin = true;
+      startHourlyLoopOnce();
+      setTimeout(function () {
+        if (isWorkspaceLoggedIn()) {
+          postBriefingToBot('login', true);
+        }
+      }, 600);
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    watchAuthState();
+    setInterval(watchAuthState, 800);
   });
 })();
 </script>
