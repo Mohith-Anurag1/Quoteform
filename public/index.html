@@ -6847,8 +6847,70 @@
 <script id="qf-smartphone-ui-script">
 (function () {
   function getUserFirstName() {
+    function formatLabel(raw) {
+      var clean = String(raw || '').trim();
+      if (!clean) return '';
+      // Strip common suffixes like "'s AI" if accidentally included
+      clean = clean.replace(/'s\s*ai$/i, '').trim();
+      if (!clean) return '';
+      if (clean.length > 14) {
+        clean = clean.split(/\s+/)[0].slice(0, 14);
+      }
+      return clean.charAt(0).toUpperCase() + clean.slice(1);
+    }
+
+    function findBizInObject(obj, depth) {
+      if (!obj || typeof obj !== 'object' || depth > 4) return '';
+      var keys = Object.keys(obj);
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        var v = obj[k];
+        if (/^(business_?name|company_?name|org_?name|trade_?name|biz_?name|brand_?name)$/i.test(k) && typeof v === 'string' && v.trim()) {
+          return v.trim();
+        }
+      }
+      for (var j = 0; j < keys.length; j++) {
+        var child = obj[keys[j]];
+        if (child && typeof child === 'object') {
+          var found = findBizInObject(child, depth + 1);
+          if (found) return found;
+        }
+      }
+      return '';
+    }
+
+    // 1. Check Business Name first (inputs, window globals, and all localStorage/sessionStorage JSON)
     try {
-      // 1. Check Supabase auth session in localStorage for full_name / name / email
+      var bizInput = document.querySelector('#s-biz-name,#biz-name,#business-name,#f-biz-name,input[id*="biz" i],input[name*="biz" i],input[id*="business" i],input[name*="business" i],input[placeholder*="Business" i]');
+      if (bizInput && bizInput.value && bizInput.value.trim()) {
+        return formatLabel(bizInput.value);
+      }
+
+      var winCandidates = [window.bizProfile, window.businessSettings, window.bizSettings, window.companyProfile, window.profile, window.state, window.appState, window.meta];
+      for (var w = 0; w < winCandidates.length; w++) {
+        var wFound = findBizInObject(winCandidates[w], 0);
+        if (wFound) return formatLabel(wFound);
+      }
+
+      var storages = [localStorage, sessionStorage];
+      for (var s = 0; s < storages.length; s++) {
+        var st = storages[s];
+        for (var i = 0; i < st.length; i++) {
+          var key = st.key(i) || '';
+          if (/sb-.*-auth-token/i.test(key)) continue;
+          var raw = st.getItem(key);
+          if (!raw || (raw[0] !== '{' && raw[0] !== '[')) continue;
+          try {
+            var parsed = JSON.parse(raw);
+            var found = findBizInObject(parsed, 0);
+            if (found) return formatLabel(found);
+          } catch (err) {}
+        }
+      }
+    } catch (e) {}
+
+    // 2. Fallback to User's Name from Supabase auth metadata
+    try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i) || '';
         if (!/sb-|supabase|auth|user/i.test(k)) continue;
@@ -6859,25 +6921,24 @@
         if (u) {
           var meta = u.user_metadata || {};
           var fullName = meta.full_name || meta.name || u.name || '';
-          if (fullName && typeof fullName === 'string') {
-            var first = fullName.trim().split(/\s+/)[0];
-            if (first) return first.charAt(0).toUpperCase() + first.slice(1);
+          if (fullName && typeof fullName === 'string' && fullName.trim()) {
+            return formatLabel(fullName.trim().split(/\s+/)[0]);
           }
           if (u.email && typeof u.email === 'string') {
             var handle = u.email.split('@')[0].replace(/[._-]+/g, ' ').replace(/[0-9]+$/g, '').trim().split(/\s+/)[0];
-            if (handle) return handle.charAt(0).toUpperCase() + handle.slice(1);
+            if (handle) return formatLabel(handle);
           }
         }
       }
     } catch (e) {}
 
-    // 2. Fallback: read email shown in the sidebar
+    // 3. Final fallback: sidebar email prefix
     try {
       var sidebar = document.querySelector('aside, nav, #sidebar') || document.body;
       var emailMatch = (sidebar.innerText || '').match(/([a-zA-Z0-9._%+-]+)@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/);
       if (emailMatch && emailMatch[1]) {
         var clean = emailMatch[1].replace(/[._-]+/g, ' ').replace(/[0-9]+$/g, '').trim().split(/\s+/)[0];
-        if (clean) return clean.charAt(0).toUpperCase() + clean.slice(1);
+        if (clean) return formatLabel(clean);
       }
     } catch (e) {}
 
@@ -7181,6 +7242,60 @@
     var fab = document.getElementById('qf-ai-fab');
     if (fab) fab.addEventListener('click', function () { setTimeout(showNudge, 900); });
   });
+})();
+</script>
+<script id="qfIslandAutoSync">
+(function () {
+  function syncNow() {
+    var nameEl = document.getElementById('qf-island-name');
+    if (!nameEl || typeof getUserFirstName !== 'function') {
+      // Fallback if getUserFirstName is inside closure: check any saved business name in storage/inputs
+      return;
+    }
+  }
+  setInterval(function () {
+    var island = document.getElementById('qf-island-name');
+    if (!island) return;
+    // Trigger existing updateIslandName if exposed, else check inputs/storage directly
+    try {
+      var inputs = document.querySelectorAll('input');
+      for (var i = 0; i < inputs.length; i++) {
+        var inp = inputs[i];
+        var meta = ((inp.id || '') + ' ' + (inp.name || '') + ' ' + (inp.placeholder || '')).toLowerCase();
+        if (/biz.*name|business.*name|company.*name|trade.*name/.test(meta) && inp.value && inp.value.trim()) {
+          var c = inp.value.trim().replace(/'s\s*ai$/i, '').trim();
+          if (c.length > 14) c = c.split(/\s+/)[0].slice(0, 14);
+          var next = c.charAt(0).toUpperCase() + c.slice(1) + "'s AI";
+          if (island.textContent !== next) {
+            island.textContent = next;
+            document.querySelectorAll('.qf-biz-nudge-card').forEach(function (el) { el.remove(); });
+          }
+          return;
+        }
+      }
+      var storages = [localStorage, sessionStorage];
+      for (var s = 0; s < storages.length; s++) {
+        var st = storages[s];
+        for (var j = 0; j < st.length; j++) {
+          var key = st.key(j) || '';
+          if (/sb-.*-auth-token/i.test(key)) continue;
+          var raw = st.getItem(key);
+          if (!raw || (raw[0] !== '{' && raw[0] !== '[')) continue;
+          var m = raw.match(/"(?:business_?name|company_?name|biz_?name|trade_?name)"\s*:\s*"([^"]+)"/i);
+          if (m && m[1] && m[1].trim()) {
+            var val = m[1].trim().replace(/'s\s*ai$/i, '').trim();
+            if (val.length > 14) val = val.split(/\s+/)[0].slice(0, 14);
+            var label = val.charAt(0).toUpperCase() + val.slice(1) + "'s AI";
+            if (island.textContent !== label) {
+              island.textContent = label;
+              document.querySelectorAll('.qf-biz-nudge-card').forEach(function (el) { el.remove(); });
+            }
+            return;
+          }
+        }
+      }
+    } catch (e) {}
+  }, 2000);
 })();
 </script></body>
 </html>
