@@ -5877,6 +5877,19 @@
       }
     } catch (e) {}
 
+    // Also check live Billing Overview dashboard counts (Supabase-loaded)
+    try {
+      var bodyText = document.body ? document.body.innerText : '';
+      var overdueMatch = bodyText.match(/(\d+)\s+overdue\s+bill/i);
+      var openMatch = bodyText.match(/(\d+)\s+open\s+bill/i);
+      if (overdueMatch && Number(overdueMatch[1]) > 0) {
+        todos.push('You have ' + overdueMatch[1] + ' overdue bill' + (Number(overdueMatch[1]) > 1 ? 's' : '') + ' — click "Email overdue" above to draft reminders for 1-click approval.');
+      }
+      if (openMatch && Number(openMatch[1]) > 0) {
+        todos.push('Follow up on ' + openMatch[1] + ' open bill' + (Number(openMatch[1]) > 1 ? 's' : '') + ' in Pending Receivables.');
+      }
+    } catch (e) {}
+
     if (stats.unpaidInvoices > 0) {
       var amtText = stats.unpaidTotal > 0 ? ' (₹' + stats.unpaidTotal.toLocaleString('en-IN') + ')' : '';
       todos.push('Follow up on ' + stats.unpaidInvoices + ' unpaid invoice' + (stats.unpaidInvoices > 1 ? 's' : '') + amtText + ' — ask me to draft reminders for 1-click approval.');
@@ -5920,6 +5933,8 @@
     setTimeout(function () {
       var refs = getBotRefs();
       if (refs.feed) {
+        // Remove any existing briefing cards so they never pile up
+        document.querySelectorAll('.qf-briefing-card').forEach(function (el) { el.remove(); });
         var card = document.createElement('div');
         card.className = 'qf-briefing-card';
         var headline = reason === 'login'
@@ -5935,7 +5950,12 @@
             '<button type="button" class="qf-briefing-btn secondary" onclick="this.closest(\'.qf-briefing-card\').remove()">Dismiss</button>' +
           '</div>';
 
-        refs.feed.appendChild(card);
+        var aiForm = document.getElementById('qf-ai-form');
+        if (refs.feed === refs.panel && aiForm && aiForm.parentElement === refs.panel) {
+          refs.panel.insertBefore(card, aiForm.previousElementSibling || aiForm);
+        } else {
+          refs.feed.appendChild(card);
+        }
         refs.feed.scrollTop = refs.feed.scrollHeight;
       }
 
