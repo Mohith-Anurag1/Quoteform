@@ -5801,10 +5801,12 @@
   function getBotRefs() {
     var fab = document.getElementById('qf-ai-fab');
     var panel = document.getElementById('qf-ai-panel');
-    var feed = panel
-      ? (panel.querySelector('#qf-ai-messages, [id*="msg"], [id*="chat"], [style*="overflow-y"]') || panel)
-      : null;
-    return { fab: fab, panel: panel, feed: feed };
+    var aiForm = document.getElementById('qf-ai-form');
+    var chipsBar = aiForm ? aiForm.previousElementSibling : null;
+    var feed = (chipsBar && chipsBar.previousElementSibling)
+      ? chipsBar.previousElementSibling
+      : (panel ? (panel.querySelector('#qf-ai-messages, [id*="msg"], [id*="chat"], [style*="overflow-y"]') || panel) : null);
+    return { fab: fab, panel: panel, feed: feed, aiForm: aiForm };
   }
 
   function isBotOpen() {
@@ -5972,9 +5974,46 @@
     }, 350);
   }
 
-  window.qfRunHourlyScan = function (forceOpen) {
-    postBriefingToBot('hourly', Boolean(forceOpen));
+  window.qfDismissBanner = function () {
+    document.querySelectorAll('.qf-briefing-card').forEach(function (el) { el.remove(); });
   };
+
+  window.qfRunHourlyScan = function (forceOpen) {
+    window.qfDismissBanner();
+    var todos = scanEntireWorkspace();
+    var timeLabel = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    if (forceOpen) openBotDrawer();
+
+    setTimeout(function () {
+      var refs = getBotRefs();
+      if (!refs.feed) return;
+      var msg = document.createElement('div');
+      msg.className = 'qf-bot-scan-msg';
+      msg.style.cssText = 'background:rgba(224,196,130,0.12);border:1px solid rgba(224,196,130,0.35);border-radius:12px;padding:10px 12px;margin:8px 0;font-size:12.5px;line-height:1.45;color:#f3f4f6;';
+      var listHtml = todos.map(function (t) { return '<li style="margin-bottom:4px;">' + t + '</li>'; }).join('');
+      msg.innerHTML =
+        '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:#E0C482;font-weight:700;font-size:12px;">' +
+          '<span>+QuoteBoT Live Scan Update</span>' +
+          '<span style="font-size:10.5px;font-weight:500;color:#9ca3af;">' + timeLabel + '</span>' +
+        '</div>' +
+        '<ul style="margin:0;padding-left:16px;">' + listHtml + '</ul>';
+      refs.feed.appendChild(msg);
+      refs.feed.scrollTop = refs.feed.scrollHeight;
+      try { localStorage.setItem(LAST_SCAN_KEY, String(Date.now())); } catch (e) {}
+    }, 150);
+  };
+
+  // Dismiss banner automatically whenever user clicks any quick chip or submits a chat message
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.closest && e.target.closest('.qf-ai-chip')) {
+      window.qfDismissBanner();
+    }
+  });
+  document.addEventListener('submit', function (e) {
+    if (e.target && e.target.id === 'qf-ai-form') {
+      window.qfDismissBanner();
+    }
+  });
 
   function startHourlyLoopOnce() {
     if (hourlyTimerStarted) return;
