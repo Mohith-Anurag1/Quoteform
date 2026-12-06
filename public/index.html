@@ -6074,6 +6074,32 @@
     { key: 'construction', hsn: '9954',   re: /\b(construction|civil|painting|electrical|plumbing|interior|renovation|sq\.?ft)\b/i }
   ];
 
+  function isNonGstOrInternational(text) {
+    // Check chat prompt for foreign currency or non-GST/international keywords
+    if (/(?:\$|€|£|\b(?:usd|eur|gbp|aud|cad|sgd|aed|international|export|non[-\s]?gst|no\s+gst|without\s+gst)\b)/i.test(text || '')) {
+      return true;
+    }
+    // Check current builder dropdowns (Currency, GST/Tax Rate, Place of Supply)
+    var selects = Array.from(document.querySelectorAll('select'));
+    for (var i = 0; i < selects.length; i++) {
+      var sel = selects[i];
+      var idName = (sel.id + ' ' + (sel.name || '')).toLowerCase();
+      var optText = sel.options && sel.selectedIndex >= 0 ? sel.options[sel.selectedIndex].text : '';
+      var combined = (sel.value + ' ' + optText).toLowerCase();
+
+      if (/currency|curr/.test(idName) || /inr|usd|eur|gbp/.test(combined)) {
+        if (combined && !/inr|₹/.test(combined)) return true;
+      }
+      if (/gst|tax/.test(idName) || /gst/.test(combined)) {
+        if (/\b0\s*%|non[-\s]?gst|no\s+gst|no\s+tax|exempt/.test(combined)) return true;
+      }
+      if (/pos|supply/.test(idName)) {
+        if (/international|export|outside\s+india|foreign/.test(combined)) return true;
+      }
+    }
+    return false;
+  }
+
   function detectPreset(text) {
     for (var i = 0; i < PRESET_RULES.length; i++) {
       if (PRESET_RULES[i].re.test(text)) return PRESET_RULES[i];
@@ -6088,7 +6114,7 @@
     }
 
     // Extract amount (supports ₹15,000 / Rs 15000 / INR 15000 / 15000)
-    var amtMatch = text.match(/(?:₹|rs\.?|inr)\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i) || text.match(/\b([0-9]{2,}(?:,[0-9]{2,3})*(?:\.[0-9]+)?)\b/);
+    var amtMatch = text.match(/(?:₹|\$|€|£|rs\.?|inr|usd|eur|gbp)\s*([0-9][0-9,]*(?:\.[0-9]+)?)/i) || text.match(/\b([0-9]{2,}(?:,[0-9]{2,3})*(?:\.[0-9]+)?)\b/);
     var rate = amtMatch ? Number(amtMatch[1].replace(/,/g, '')) : 0;
 
     // Extract description after "for ..."
@@ -6108,13 +6134,14 @@
     description = description.charAt(0).toUpperCase() + description.slice(1);
 
     var preset = detectPreset(text);
+    var skipHsn = isNonGstOrInternational(text);
     return {
       client: client,
       description: description,
       rate: rate > 0 ? rate : 1000,
       qty: 1,
       presetKey: preset.key,
-      hsn: preset.hsn
+      hsn: skipHsn ? '' : preset.hsn
     };
   }
 
@@ -6210,7 +6237,7 @@
     card.innerHTML =
       '<div style="color:#E0C482;font-weight:800;font-size:12px;margin-bottom:6px;">+QuoteBoT Draft Ready (1-Click Confirm)</div>' +
       '<div><strong>Client:</strong> ' + draft.client + '</div>' +
-      '<div><strong>Preset:</strong> ' + draft.presetKey.replace('_', ' ') + ' &nbsp;|&nbsp; <strong>HSN/SAC:</strong> ' + draft.hsn + '</div>' +
+      '<div><strong>Preset:</strong> ' + draft.presetKey.replace('_', ' ') + (draft.hsn ? ' &nbsp;|&nbsp; <strong>HSN/SAC:</strong> ' + draft.hsn : ' &nbsp;|&nbsp; <strong>HSN/SAC:</strong> Blank (Non-GST / Intl)') + '</div>' +
       '<div><strong>Item:</strong> ' + draft.description + '</div>' +
       '<div><strong>Amount:</strong> ₹' + draft.rate.toLocaleString('en-IN') + ' (Qty ' + draft.qty + ')</div>' +
       '<div style="display:flex;gap:8px;margin-top:9px;">' +
