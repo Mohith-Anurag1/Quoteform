@@ -6513,7 +6513,15 @@
       if (override && /^(free|pro|studio)$/i.test(override)) return override.toLowerCase();
     } catch (e) {}
 
-    // Check common global/localStorage plan indicators
+    // 1. Check live sidebar / plan badge in the DOM (loaded from Supabase)
+    try {
+      var sidebar = document.querySelector('aside, nav, #sidebar') || document.body;
+      var sideText = sidebar ? (sidebar.innerText || '') : '';
+      if (/business\s*plan|studio\s*plan|business\s*\/\s*studio/i.test(sideText)) return 'studio';
+      if (/solo\s*plan|pro\s*plan/i.test(sideText)) return 'pro';
+    } catch (e) {}
+
+    // 2. Fallback to JS/localStorage plan indicators
     try {
       var rawPlan = String(
         window.userPlan ||
@@ -6571,6 +6579,9 @@
     }
 
     var tier = detectUserTier();
+    if (tier === 'studio' || tier === 'pro') {
+      document.querySelectorAll('.qf-autonomous-offer-card').forEach(function (el) { el.remove(); });
+    }
     if (tier === 'studio') {
       badge.innerHTML = '<span>✦ Studio • Fully Autonomous Assistant</span><span style="opacity:0.85;">At your service</span>';
     } else if (tier === 'pro') {
@@ -6690,6 +6701,8 @@
 
   window.addEventListener('DOMContentLoaded', function () {
     setTimeout(updateTierBadge, 800);
+    setTimeout(updateTierBadge, 2000);
+    setTimeout(updateTierBadge, 4000);
     // Offer Autonomous Mode preview to Free users shortly after opening QuoteBoT
     var fab = document.getElementById('qf-ai-fab');
     if (fab) {
