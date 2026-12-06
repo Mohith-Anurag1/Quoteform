@@ -564,7 +564,26 @@
               </div>
 
               <!-- Client & GST Place of Supply -->
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                      <div class="pt-1 pb-2">
+          <div class="flex items-center justify-between mb-1">
+            <label for="f-industry-preset" class="block text-xs font-medium text-slate-600">Industry / Business Type Preset (11 Presets)</label>
+            <button type="button" onclick="loadIndustrySamples()" class="text-[11px] font-medium text-blue-600 hover:underline">+ Load Sample Items</button>
+          </div>
+          <select id="f-industry-preset" onchange="applyIndustryPreset(this.value)" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm bg-white">
+            <option value="general">General Business</option>
+            <option value="cab">Cab &amp; Transport</option>
+            <option value="logistics">Logistics &amp; Freight</option>
+            <option value="art">Art &amp; Photography</option>
+            <option value="videography">Videography &amp; Cinema</option>
+            <option value="games">Games &amp; Interactive</option>
+            <option value="software">Software &amp; SaaS</option>
+            <option value="tech_spares">Technical Spares</option>
+            <option value="auto_spares">Auto / General Spares</option>
+            <option value="consulting">Consulting &amp; Advisory</option>
+            <option value="construction">Construction &amp; Trades</option>
+          </select>
+        </div>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                 <div>
                   <label class="block text-xs font-medium text-slate-600 mb-1">Client Name</label>
                   <input id="f-client-name" type="text" placeholder="Enter client or business name" class="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm" />
@@ -617,7 +636,7 @@
                   <label class="text-xs font-semibold uppercase tracking-wide text-slate-500">Line Items & HSN/SAC</label>
                   <button type="button" onclick="addLineItem()" class="text-xs font-medium text-blue-600 hover:underline">+ Add Line Item</button>
                 </div>
-                <div class="grid grid-cols-12 gap-2 text-[11px] font-medium text-slate-500 px-0.5"><span class="col-span-5">Item / Description</span><span class="col-span-2">HSN / SAC</span><span class="col-span-2">Qty</span><span class="col-span-2">Rate</span><span class="col-span-1"></span></div>
+                <div class="grid grid-cols-12 gap-2 text-[11px] font-medium text-slate-500 px-0.5"><span id="col-lbl-item" class="col-span-5">Item / Description</span><span id="col-lbl-hsn" class="col-span-2">HSN / SAC</span><span id="col-lbl-qty" class="col-span-2">Qty</span><span id="col-lbl-rate" class="col-span-2">Rate</span><span class="col-span-1"></span></div>
                 <div id="line-items-container" class="space-y-2.5"></div>
               </div>
 
@@ -5454,5 +5473,64 @@
 })();
 </script>
 
+
+<script>
+(function () {
+  const QF_INDUSTRY_PRESETS = {
+    general:      { item: 'Item / Description',   hsn: 'HSN / SAC', qty: 'Qty',             rate: 'Rate',        samples: [['Professional Service / Product', '9983', 1, 5000], ['Support & Maintenance', '9983', 1, 2000]] },
+    cab:          { item: 'Trip / Route',         hsn: 'SAC',       qty: 'Kms / Days',      rate: 'Rate / Unit', samples: [['Airport Transfer (Sedan AC)', '9964', 45, 22], ['Driver Allowance & Waiting', '9964', 1, 500]] },
+    logistics:    { item: 'Shipment / Route',     hsn: 'SAC',       qty: 'Weight / Trips',  rate: 'Freight',     samples: [['Intercity Freight (HYD - BLR)', '9965', 1, 14500], ['Loading & Unloading Handling', '9967', 1, 1800]] },
+    art:          { item: 'Shoot / Artwork',      hsn: 'SAC',       qty: 'Days / Prints',   rate: 'Rate',        samples: [['Full-Day Photography Coverage', '998386', 1, 18000], ['Retouched High-Res Edits', '998386', 25, 250]] },
+    videography:  { item: 'Production / Shoot',   hsn: 'SAC',       qty: 'Days / Reels',    rate: 'Rate',        samples: [['Commercial Video Shoot (4K)', '999612', 1, 25000], ['Color Grading & Sound Mix', '999612', 3, 4000]] },
+    games:        { item: 'Asset / Milestone',    hsn: 'SAC',       qty: 'Hours / Units',   rate: 'Rate',        samples: [['3D Character & Rigging Asset', '998314', 20, 1200], ['Gameplay Scripting Milestone', '998314', 1, 15000]] },
+    software:     { item: 'Module / Deliverable', hsn: 'SAC',       qty: 'Hours / Sprints', rate: 'Rate',        samples: [['Web App Development Sprint', '998314', 1, 35000], ['API Integration & Deployment', '998314', 12, 1500]] },
+    tech_spares:  { item: 'Part / Component',     hsn: 'HSN',       qty: 'Units / Pcs',     rate: 'Unit Price',  samples: [['Industrial Control PCB Module', '8537', 2, 4200], ['Replacement Thermal Sensor', '9025', 5, 650]] },
+    auto_spares:  { item: 'Spare Part / Model',   hsn: 'HSN',       qty: 'Qty / Sets',      rate: 'Unit Price',  samples: [['Front Brake Pad Set (OEM)', '8708', 2, 1850], ['Synthetic Engine Oil Filter', '8421', 4, 420]] },
+    consulting:   { item: 'Advisory / Scope',     hsn: 'SAC',       qty: 'Hours / Sessions',rate: 'Fee',         samples: [['Strategy & Audit Consultation', '998311', 4, 3500], ['Implementation Roadmap Deck', '998311', 1, 12000]] },
+    construction: { item: 'Work / Material',      hsn: 'HSN / SAC', qty: 'Sq.ft / Units',   rate: 'Rate',        samples: [['Interior Civil & Painting Work', '9954', 450, 85], ['Electrical Conduit & Fixtures', '9954', 1, 18500]] }
+  };
+
+  window.applyIndustryPreset = function (key) {
+    const p = QF_INDUSTRY_PRESETS[key] || QF_INDUSTRY_PRESETS.general;
+    const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setTxt('col-lbl-item', p.item);
+    setTxt('col-lbl-hsn', p.hsn);
+    setTxt('col-lbl-qty', p.qty);
+    setTxt('col-lbl-rate', p.rate);
+    try { localStorage.setItem('qf_industry_preset', key); } catch (e) {}
+  };
+
+  window.loadIndustrySamples = function () {
+    const sel = document.getElementById('f-industry-preset');
+    const p = QF_INDUSTRY_PRESETS[(sel && sel.value) || 'general'] || QF_INDUSTRY_PRESETS.general;
+    const container = document.getElementById('line-items-container');
+    if (!container || typeof window.addLineItem !== 'function') return;
+    p.samples.forEach(function (row) {
+      window.addLineItem();
+      const lastRow = container.lastElementChild;
+      if (!lastRow) return;
+      const inputs = lastRow.querySelectorAll('input');
+      if (inputs.length >= 4) {
+        inputs[0].value = row[0];
+        inputs[1].value = row[1];
+        inputs[2].value = row[2];
+        inputs[3].value = row[3];
+        inputs.forEach(function (inp) { inp.dispatchEvent(new Event('input', { bubbles: true })); });
+      }
+    });
+    if (typeof window.recalcBuilder === 'function') window.recalcBuilder();
+  };
+
+  window.addEventListener('DOMContentLoaded', function () {
+    let saved = 'general';
+    try { saved = localStorage.getItem('qf_industry_preset') || 'general'; } catch (e) {}
+    const sel = document.getElementById('f-industry-preset');
+    if (sel && QF_INDUSTRY_PRESETS[saved]) {
+      sel.value = saved;
+      window.applyIndustryPreset(saved);
+    }
+  });
+})();
+</script>
 </body>
 </html>
