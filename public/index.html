@@ -6498,5 +6498,212 @@
   });
 })();
 </script>
+
+<script id="qf-tier-concierge-engine">
+(function () {
+  var TRIAL_ACTIVE_KEY = 'qf_autonomous_trial_active';
+  var TRIAL_LEFT_KEY = 'qf_autonomous_trial_left';
+  var TRIAL_PROMPTED_KEY = 'qf_autonomous_trial_prompted';
+  var TEST_TIER_KEY = 'qf_test_tier_override';
+  var MAX_TRIAL_ACTIONS = 3;
+
+  function detectUserTier() {
+    try {
+      var override = localStorage.getItem(TEST_TIER_KEY);
+      if (override && /^(free|pro|studio)$/i.test(override)) return override.toLowerCase();
+    } catch (e) {}
+
+    // Check common global/localStorage plan indicators
+    try {
+      var rawPlan = String(
+        window.userPlan ||
+        window.currentPlan ||
+        (window.meta && window.meta.plan) ||
+        localStorage.getItem('qf_plan') ||
+        ''
+      ).toLowerCase();
+      if (/studio|business|enterprise/.test(rawPlan)) return 'studio';
+      if (/pro|solo/.test(rawPlan)) return 'pro';
+    } catch (e) {}
+
+    return 'free';
+  }
+
+  function isTrialActive() {
+    try { return localStorage.getItem(TRIAL_ACTIVE_KEY) === '1'; } catch (e) { return false; }
+  }
+
+  function getTrialLeft() {
+    try {
+      var v = localStorage.getItem(TRIAL_LEFT_KEY);
+      return v === null ? MAX_TRIAL_ACTIONS : Math.max(0, Number(v) || 0);
+    } catch (e) { return MAX_TRIAL_ACTIONS; }
+  }
+
+  function hasAutonomousAccess() {
+    var tier = detectUserTier();
+    if (tier === 'studio') return true;
+    if (tier === 'free' && isTrialActive() && getTrialLeft() > 0) return true;
+    return false;
+  }
+
+  function getChatFeed() {
+    var panel = document.getElementById('qf-ai-panel');
+    var aiForm = document.getElementById('qf-ai-form');
+    var chipsBar = aiForm ? aiForm.previousElementSibling : null;
+    return (chipsBar && chipsBar.previousElementSibling) || panel;
+  }
+
+  function updateTierBadge() {
+    var panel = document.getElementById('qf-ai-panel');
+    if (!panel) return;
+    var badge = document.getElementById('qf-tier-mode-badge');
+    if (!badge) {
+      badge = document.createElement('div');
+      badge.id = 'qf-tier-mode-badge';
+      badge.style.cssText = 'font-size:11px;font-weight:700;padding:5px 12px;background:rgba(224,196,130,0.12);color:#E0C482;border-bottom:1px solid rgba(224,196,130,0.25);display:flex;justify-content:space-between;align-items:center;';
+      var firstChild = panel.firstElementChild;
+      if (firstChild && firstChild.nextSibling) {
+        panel.insertBefore(badge, firstChild.nextSibling);
+      } else {
+        panel.prepend(badge);
+      }
+    }
+
+    var tier = detectUserTier();
+    if (tier === 'studio') {
+      badge.innerHTML = '<span>✦ Studio • Fully Autonomous Assistant</span><span style="opacity:0.85;">At your service</span>';
+    } else if (tier === 'pro') {
+      badge.innerHTML = '<span>⚡ Solo / Pro • 1-Click Semi-Autonomous</span><span style="opacity:0.85;">Proactive On</span>';
+    } else if (isTrialActive()) {
+      var left = getTrialLeft();
+      badge.innerHTML = '<span>✦ Autonomous Preview Active</span><span>' + left + ' action' + (left === 1 ? '' : 's') + ' left</span>';
+    } else {
+      badge.innerHTML = '<span>⚡ Pro Experience (Free)</span><button type="button" onclick="window.qfShowAutonomousOffer(true)" style="background:#E0C482;color:#10261c;border:none;border-radius:6px;padding:2px 8px;font-size:10.5px;font-weight:800;cursor:pointer;">Try Autonomous</button>';
+    }
+  }
+
+  function showUpgradeCard() {
+    var feed = getChatFeed();
+    if (!feed) return;
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#10261c;border:1px solid rgba(224,196,130,0.55);border-radius:12px;padding:12px 13px;margin:8px 0;font-size:12.5px;line-height:1.45;color:#f3f4f6;';
+    card.innerHTML =
+      '<div style="color:#E0C482;font-weight:800;font-size:13px;margin-bottom:4px;">Your Autonomous Mode preview is complete!</div>' +
+      '<div style="color:#d1d5db;margin-bottom:9px;">Loved having a personal billing assistant at your service? Upgrade to <strong>Studio</strong> for unlimited autonomous drafting, scheduled 09:00 IST reminders, and full workspace management.</div>' +
+      '<button type="button" class="qf-go-studio" style="background:#E0C482;color:#10261c;border:none;border-radius:7px;padding:6px 12px;font-size:11.5px;font-weight:800;cursor:pointer;">Unlock Studio Autonomous Mode</button>';
+    card.querySelector('.qf-go-studio').addEventListener('click', function () {
+      if (typeof window.openUpgradeModal === 'function') {
+        window.openUpgradeModal(false);
+      }
+    });
+    feed.appendChild(card);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  window.qfConsumeAutonomousAction = function () {
+    var tier = detectUserTier();
+    if (tier === 'studio') return true;
+    if (tier === 'free' && isTrialActive()) {
+      var left = getTrialLeft();
+      if (left <= 0) {
+        showUpgradeCard();
+        return false;
+      }
+      try { localStorage.setItem(TRIAL_LEFT_KEY, String(left - 1)); } catch (e) {}
+      updateTierBadge();
+      if (left - 1 === 0) {
+        setTimeout(showUpgradeCard, 1200);
+      }
+      return true;
+    }
+    return false;
+  };
+
+  window.qfShowAutonomousOffer = function (force) {
+    if (detectUserTier() !== 'free' || isTrialActive()) return;
+    if (!force) {
+      try { if (sessionStorage.getItem(TRIAL_PROMPTED_KEY) === '1') return; } catch (e) {}
+    }
+    try { sessionStorage.setItem(TRIAL_PROMPTED_KEY, '1'); } catch (e) {}
+
+    var feed = getChatFeed();
+    if (!feed) return;
+    if (feed.querySelector('.qf-autonomous-offer-card')) return;
+
+    var card = document.createElement('div');
+    card.className = 'qf-autonomous-offer-card';
+    card.style.cssText = 'background:linear-gradient(135deg,#10261c,#163829);border:1px solid rgba(224,196,130,0.6);border-radius:12px;padding:12px 13px;margin:8px 0;font-size:12.5px;line-height:1.45;color:#f3f4f6;';
+    card.innerHTML =
+      '<div style="color:#E0C482;font-weight:800;font-size:13px;margin-bottom:4px;">✦ Want to try Autonomous Mode?</div>' +
+      '<div style="color:#e5e7eb;margin-bottom:9px;">Right now you\'re using our 1-click Pro assistant. Want to experience <strong>Studio Autonomous Mode</strong> — where I act as your personal assistant and build anything for you with a quick review?</div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button type="button" class="qf-unlock-trial" style="background:#E0C482;color:#10261c;border:none;border-radius:7px;padding:6px 11px;font-size:11.5px;font-weight:800;cursor:pointer;">Yes, Unlock 3 Free Actions</button>' +
+        '<button type="button" class="qf-skip-trial" style="background:rgba(224,196,130,0.14);color:#E0C482;border:1px solid rgba(224,196,130,0.35);border-radius:7px;padding:6px 10px;font-size:11.5px;font-weight:700;cursor:pointer;">Maybe Later</button>' +
+      '</div>';
+
+    card.querySelector('.qf-unlock-trial').addEventListener('click', function () {
+      try {
+        localStorage.setItem(TRIAL_ACTIVE_KEY, '1');
+        if (localStorage.getItem(TRIAL_LEFT_KEY) === null) {
+          localStorage.setItem(TRIAL_LEFT_KEY, String(MAX_TRIAL_ACTIONS));
+        }
+      } catch (e) {}
+      updateTierBadge();
+      card.innerHTML =
+        '<div style="color:#E0C482;font-weight:800;margin-bottom:4px;">✦ Autonomous Mode Unlocked — At Your Service!</div>' +
+        '<div style="color:#e5e7eb;">You have <strong>' + getTrialLeft() + ' free Autonomous actions</strong> ready. Try telling me:<br><em>"Bill Ramesh ₹15,000 for software sprint"</em> — I\'ll prepare everything for your quick review.</div>';
+    });
+
+    card.querySelector('.qf-skip-trial').addEventListener('click', function () {
+      card.remove();
+    });
+
+    feed.appendChild(card);
+    feed.scrollTop = feed.scrollHeight;
+  };
+
+  // Helper so you can test all 3 tiers anytime from the browser console:
+  // qfSetTier('free') | qfSetTier('pro') | qfSetTier('studio')
+  window.qfSetTier = function (tierName) {
+    try {
+      localStorage.setItem(TEST_TIER_KEY, tierName);
+      if (tierName === 'free') {
+        localStorage.removeItem(TRIAL_ACTIVE_KEY);
+        localStorage.removeItem(TRIAL_LEFT_KEY);
+        sessionStorage.removeItem(TRIAL_PROMPTED_KEY);
+      }
+    } catch (e) {}
+    updateTierBadge();
+    if (tierName === 'free') window.qfShowAutonomousOffer(true);
+    console.log('✓ QuoteBoT tier switched to:', tierName);
+  };
+
+  // Track Autonomous Mode usage whenever a user confirms a 1-click builder fill
+  document.addEventListener('click', function (e) {
+    if (e.target && e.target.classList && e.target.classList.contains('qf-confirm-fill')) {
+      if (hasAutonomousAccess()) {
+        window.qfConsumeAutonomousAction();
+      }
+    }
+  }, true);
+
+  window.addEventListener('DOMContentLoaded', function () {
+    setTimeout(updateTierBadge, 800);
+    // Offer Autonomous Mode preview to Free users shortly after opening QuoteBoT
+    var fab = document.getElementById('qf-ai-fab');
+    if (fab) {
+      fab.addEventListener('click', function () {
+        setTimeout(function () {
+          updateTierBadge();
+          if (detectUserTier() === 'free' && !isTrialActive()) {
+            window.qfShowAutonomousOffer(false);
+          }
+        }, 1200);
+      });
+    }
+  });
+})();
+</script>
 </body>
 </html>
