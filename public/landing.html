@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>QuoteForm — Autonomous GST Billing & AI Pocket Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;0,700;1,600;1,700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1912;
+      --surface: #10261c;
+      --surface-light: #163326;
+      --gold: #E0C482;
+      --gold-dim: rgba(224, 196, 130, 0.25);
+      --text: #f3f4f6;
+      --muted: #b6c2bc;
+      --emerald: #34d399;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 20% 0%, #173828 0%, var(--bg) 55%);
+      color: var(--text);
+      line-height: 1.6;
+    }
+    .serif-italic {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      color: var(--gold);
+    }
+    a { text-decoration: none; color: inherit; }
+
+    /* Promo Banner */
+    .promo-bar {
+      background: var(--gold);
+      color: #10261c;
+      text-align: center;
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+    }
+
+    /* Nav */
+    header {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 20px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .logo {
+      font-family: 'Playfair Display', serif;
+      font-style: italic;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--gold);
+    }
+    .nav-links {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .nav-links a:hover { color: var(--gold); }
+    .btn {
+      display: inline-block;
+      padding: 11px 22px;
+      border-radius: 10px;
+      font-weight: 700;
+      font-size: 14px;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+      cursor: pointer;
+    }
+    .btn:hover { transform: translateY(-1px); opacity: 0.95; }
+    .btn-gold { background: var(--gold); color: #10261c; }
+    .btn-outline {
+      background: rgba(224, 196, 130, 0.1);
+      color: var(--gold);
+      border: 1px solid var(--gold-dim);
+    }
+
+    /* Hero */
+    .hero {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 64px 24px 72px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 48px;
+      align-items: center;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(224, 196, 130, 0.12);
+      border: 1px solid var(--gold-dim);
+      color: var(--gold);
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      font-size: clamp(34px, 4.8vw, 54px);
+      line-height: 1.12;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+    .hero p {
+      font-size: 16.5px;
+      color: var(--muted);
+      margin-bottom: 28px;
+      max-width: 560px;
+    }
+    .hero-cta { display: flex; gap: 14px; flex-wrap: wrap; }
+    .hero-note {
+      margin-top: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    /* Smartphone Mockup */
+    .phone-frame {
+      background: linear-gradient(180deg, #0d1f16 0%, #10261c 100%);
+      border: 7px solid #060f0a;
+      border-radius: 38px;
+      box-shadow: 0 0 0 1.5px rgba(224,196,130,0.5), 0 28px 65px rgba(0,0,0,0.65);
+      overflow: hidden;
+      max-width: 350px;
+      margin: 0 auto;
+    }
+    .phone-status {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 18px 8px;
+      background: #08130d;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .island {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #030705;
+      border: 1px solid rgba(224,196,130,0.28);
+      padding: 3px 11px;
+      border-radius: 999px;
+      color: var(--gold);
+      font-size: 10px;
+    }
+    .dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--emerald); box-shadow: 0 0 8px var(--emerald);
+    }
+    .phone-body { padding: 14px; font-size: 12.5px; }
+    .phone-badge {
+      font-size: 10.5px; font-weight: 700; color: var(--gold);
+      background: rgba(224,196,130,0.12);
+      padding: 5px 10px; border-radius: 8px; margin-bottom: 10px;
+      display: flex; justify-content: space-between;
+    }
+    .msg-user {
+      background: rgba(255,255,255,0.08);
+      padding: 8px 11px; border-radius: 10px;
+      text-align: right; margin-bottom: 10px;
+    }
+    .msg-bot {
+      background: #0d2017;
+      border: 1px solid rgba(224,196,130,0.4);
+      padding: 11px; border-radius: 12px;
+    }
+    .msg-bot h4 { color: var(--gold); font-size: 12px; margin-bottom: 6px; }
+    .msg-bot .confirm-btn {
+      margin-top: 8px; display: inline-block;
+      background: var(--gold); color: #10261c;
+      font-weight: 800; font-size: 11px; padding: 5px 10px; border-radius: 6px;
+    }
+    .phone-home {
+      padding: 8px 0 10px; display: flex; justify-content: center; background: #0c1912;
+    }
+    .phone-home span {
+      width: 100px; height: 4px; border-radius: 999px; background: rgba(224,196,130,0.4);
+    }
+
+    /* Sections */
+    section { max-width: 1160px; margin: 0 auto; padding: 64px 24px; }
+    .sec-head { text-align: center; max-width: 680px; margin: 0 auto 44px; }
+    .sec-head h2 { font-size: clamp(26px, 3.5vw, 38px); margin-bottom: 10px; }
+    .sec-head p { color: var(--muted); font-size: 15.5px; }
+
+    /* Feature Grid */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 22px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+      border-radius: 18px;
+      padding: 24px;
+    }
+    .card h3 { color: var(--gold); font-size: 17px; margin-bottom: 8px; }
+    .card p { color: var(--muted); font-size: 14px; }
+
+    /* Pricing */
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 24px;
+      align-items: stretch;
+    }
+    .plan {
+      background: var(--surface);
+      border: 1px solid var(--gold-dim);
+      border-radius: 20px;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+    .plan.featured {
+      background: linear-gradient(180deg, #163829 0%, #10261c 100%);
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 18px 45px rgba(0,0,0,0.45);
+    }
+    .plan-tag {
+      position: absolute; top: -12px; right: 20px;
+      background: var(--gold); color: #10261c;
+      font-size: 11px; font-weight: 800; padding: 4px 12px; border-radius: 999px;
+    }
+    .plan h3 { font-size: 20px; color: var(--gold); margin-bottom: 6px; }
+    .plan .sub { font-size: 13px; color: var(--muted); margin-bottom: 18px; }
+    .watermark-pill {
+      display: inline-block;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 8px;
+      margin-bottom: 18px;
+      width: fit-content;
+    }
+    .wm-yes { background: rgba(255,255,255,0.08); color: #d1d5db; }
+    .wm-no { background: rgba(52, 211, 153, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.35); }
+    .wm-wl { background: rgba(224, 196, 130, 0.18); color: var(--gold); border: 1px solid var(--gold-dim); }
+    .plan ul { list-style: none; margin-bottom: 24px; flex: 1; }
+    .plan li {
+      font-size: 13.5px;
+      color: #e5e7eb;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(255,255,255,0.06);
+    }
+    .plan li::before { content: "✦ "; color: var(--gold); font-weight: 700; }
+
+    footer {
+      border-top: 1px solid var(--gold-dim);
+      text-align: center;
+      padding: 28px 24px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    @media (max-width: 860px) {
+      .hero { grid-template-columns: 1fr; text-align: center; }
+      .hero p { margin: 0 auto 24px; }
+      .hero-cta { justify-content: center; }
+      .nav-links a:not(.btn) { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="promo-bar">
+    🎄 Christmas &amp; New Year Offer: Get ₹1,000 OFF Paid Plans + Start with 5 Free Invoices Today!
+  </div>
+
+  <header>
+    <div class="logo">QuoteForm</div>
+    <nav class="nav-links">
+      <a href="#features">Features</a>
+      <a href="#pricing">Pricing &amp; Watermark</a>
+      <a href="https://app.bizkitstudio.in" class="btn btn-gold">Launch App →</a>
+    </nav>
+  </header>
+
+  <section class="hero">
+    <div>
+      <div class="pill">✦ Now Featuring Smartphone-Style QuoteBoT AI</div>
+      <h1>Your <span class="serif-italic">At-Your-Service</span> Autonomous Billing Assistant.</h1>
+      <p>
+        Create GST &amp; international invoices in one line of chat, switch across 11 industry presets, and let QuoteBoT monitor overdue bills every hour—always protected by 1-click confirmation guardrails.
+      </p>
+      <div class="hero-cta">
+        <a href="https://app.bizkitstudio.in" class="btn btn-gold">Start Free (5 Free Invoices)</a>
+        <a href="#pricing" class="btn btn-outline">Compare Plans</a>
+      </div>
+      <div class="hero-note">No credit card required • Try Studio Autonomous Mode free for 3 actions inside the app.</div>
+    </div>
+
+    <div class="phone-frame">
+      <div class="phone-status">
+        <span>09:00</span>
+        <div class="island"><span class="dot"></span><span>Bizkit's AI</span></div>
+        <span>Wi-Fi • 94%</span>
+      </div>
+      <div class="phone-body">
+        <div class="phone-badge">
+          <span>✦ Studio • Fully Autonomous</span>
+          <span>At your service</span>
+        </div>
+        <div class="msg-user">Bill Ramesh ₹15,000 for software sprint</div>
+        <div class="msg-bot">
+          <h4>+QuoteBoT Draft Ready (1-Click Confirm)</h4>
+          <div><strong>Client:</strong> Ramesh</div>
+          <div><strong>Preset:</strong> Software &amp; SaaS | <strong>SAC:</strong> 998314</div>
+          <div><strong>Amount:</strong> ₹15,000 + GST</div>
+          <span class="confirm-btn">1-Click Fill Builder</span>
+        </div>
+      </div>
+      <div class="phone-home"><span></span></div>
+    </div>
+  </section>
+
+  <section id="features">
+    <div class="sec-head">
+      <h2>Built to Run Your <span class="serif-italic">Entire</span> Billing Desk</h2>
+      <p>Every tool a freelancer, agency, or studio needs—wrapped in a live, proactive AI workspace.</p>
+    </div>
+    <div class="grid-3">
+      <div class="card">
+        <h3>Smartphone Pocket AI (QuoteBoT)</h3>
+        <p>Lives in a sleek phone-style drawer with a live Dynamic Island personalized to your Business Name, real-time device battery sync, and hourly workspace To-Do scans.</p>
+      </div>
+      <div class="card">
+        <h3>1-Line Chat-to-Builder Auto-Fill</h3>
+        <p>Type <em>"Bill Priya ₹25,000 for 4K video shoot"</em> and QuoteBoT selects the industry preset, fills line items, calculates GST, and waits for your 1-click confirmation.</p>
+      </div>
+      <div class="card">
+        <h3>Smart GST &amp; International HSN/SAC</h3>
+        <p>Automatically maps real Indian HSN/SAC codes for domestic GST invoices, and intelligently leaves HSN/SAC blank for Non-GST or international (USD/EUR/GBP) bills.</p>
+      </div>
+      <div class="card">
+        <h3>11 Industry Presets</h3>
+        <p>Instant column and tax presets for Software, Cab &amp; Transport, Logistics, Photography, Videography, Games, Technical Spares, Auto Spares, Consulting, Construction, and General.</p>
+      </div>
+      <div class="card">
+        <h3>First-Login Quick-Start Bible</h3>
+        <p>New users never get lost—QuoteBoT greets them on login with an interactive Quick-Start Guide and answers any "how do I..." question with direct jump buttons.</p>
+      </div>
+      <div class="card">
+        <h3>1-Click Safety Guardrails</h3>
+        <p>Full automation without the risk. QuoteBoT never sends unapproved emails or modifies invoices without your 1-click confirmation, and restricts 09:00 IST reminders to permitted IDs.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="sec-head">
+      <h2>Simple Plans. <span class="serif-italic">Crystal-Clear</span> Watermark Policy.</h2>
+      <p>Start free with 5 invoices and experience Autonomous Mode right inside QuoteBoT. Upgrade anytime with ₹1,000 OFF for Christmas &amp; New Year.</p>
+    </div>
+
+    <div class="pricing-grid">
+      <!-- Free Tier -->
+      <div class="plan">
+        <h3>Free / Starter</h3>
+        <div class="sub">Best for trying QuoteForm &amp; sending your first bills.</div>
+        <div class="watermark-pill wm-yes">Watermark: Includes QuoteForm Watermark</div>
+        <ul>
+          <li><strong>5 Free Invoices</strong> included</li>
+          <li>Interactive Pro QuoteBoT + Quick-Start Bible</li>
+          <li><strong>3 Free Autonomous Mode</strong> preview actions</li>
+          <li>Chat-to-Builder Auto-Fill &amp; 11 Industry Presets</li>
+          <li>Live form watchdog (WhatsApp 91 &amp; GSTIN checks)</li>
+          <li>Subtle QuoteForm watermark on exported PDFs</li>
+        </ul>
+        <a href="https://app.bizkitstudio.in" class="btn btn-outline" style="text-align:center;">Start Free</a>
+      </div>
+
+      <!-- Solo / Pro Tier -->
+      <div class="plan">
+        <h3>Solo / Pro</h3>
+        <div class="sub">Semi-autonomous, 1-click billing for active freelancers.</div>
+        <div class="watermark-pill wm-no">✓ No Watermark (Clean PDFs)</div>
+        <ul>
+          <li><strong>Zero Watermark</strong> on all invoices &amp; quotes</li>
+          <li><strong>₹1,000 Christmas &amp; New Year Discount</strong></li>
+          <li>Proactive QuoteBoT with hourly workspace To-Do scans</li>
+          <li>1-Click overdue reminder drafts &amp; ledger Q&amp;A</li>
+          <li>Smart GST / International HSN/SAC auto-handling</li>
+          <li>Razorpay payment links &amp; GSTR-1 CSV export</li>
+        </ul>
+        <a href="https://app.bizkitstudio.in" class="btn btn-outline" style="text-align:center;">Upgrade to Pro</a>
+      </div>
+
+      <!-- Studio / Business Tier -->
+      <div class="plan featured">
+        <div class="plan-tag">MOST POPULAR • AUTONOMOUS</div>
+        <h3>Studio / Business</h3>
+        <div class="sub">Your fully autonomous, white-label billing concierge.</div>
+        <div class="watermark-pill wm-wl">✦ No Watermark + Full White-Label</div>
+        <ul>
+          <li><strong>No Watermark + Full White-Label Mode</strong> (hide QuoteForm footer &amp; use custom sender name)</li>
+          <li><strong>₹1,000 Christmas &amp; New Year Discount</strong></li>
+          <li><strong>Fully Autonomous QuoteBoT</strong> ("At Your Service" with review confirmation)</li>
+          <li>Scheduled 09:00 IST reminders for permitted client emails</li>
+          <li>Auto-issued retainer invoices + live payment links</li>
+          <li>Inventory auto-sync &amp; 3-tier package quotes</li>
+        </ul>
+        <a href="https://app.bizkitstudio.in" class="btn btn-gold" style="text-align:center;">Go Autonomous (Studio)</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    © 2026 QuoteForm / Bizkit Studio • Built for Indian &amp; Global Businesses • <a href="https://app.bizkitstudio.in" style="color:var(--gold);">Open Workspace</a>
+  </footer>
+
+</body>
+</html>
