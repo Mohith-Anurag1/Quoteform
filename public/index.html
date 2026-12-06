@@ -5510,5 +5510,212 @@
   });
 })();
 </script>
+
+<style>
+  #qf-proactive-nudge {
+    position: fixed;
+    right: 20px;
+    bottom: 84px;
+    z-index: 9998;
+    max-width: 290px;
+    background: #10261c;
+    color: #f3f4f6;
+    border: 1px solid rgba(224, 196, 130, 0.45);
+    border-radius: 14px;
+    padding: 12px 14px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+    font-size: 12.5px;
+    line-height: 1.4;
+    display: none;
+    animation: qfNudgeIn 0.25s ease-out;
+  }
+  @keyframes qfNudgeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  #qf-proactive-nudge .qf-nudge-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-weight: 700;
+    color: #E0C482;
+    font-size: 12px;
+  }
+  #qf-proactive-nudge .qf-nudge-close {
+    background: none;
+    border: none;
+    color: #9ca3af;
+    cursor: pointer;
+    font-size: 15px;
+    line-height: 1;
+    padding: 0 2px;
+  }
+  #qf-proactive-nudge .qf-nudge-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 9px;
+  }
+  #qf-proactive-nudge .qf-nudge-btn {
+    background: #E0C482;
+    color: #10261c;
+    border: none;
+    border-radius: 8px;
+    padding: 5px 10px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  #qf-ai-fab.qf-has-nudge::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    right: -3px;
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #E0C482;
+    border: 2px solid #10261c;
+  }
+</style>
+
+<div id="qf-proactive-nudge" role="status" aria-live="polite">
+  <div class="qf-nudge-head">
+    <span>+QuoteBoT Suggestion</span>
+    <button type="button" class="qf-nudge-close" aria-label="Dismiss" onclick="window.qfHideNudge()">&times;</button>
+  </div>
+  <div id="qf-nudge-msg"></div>
+  <div class="qf-nudge-actions">
+    <button type="button" id="qf-nudge-cta" class="qf-nudge-btn">Open QuoteBoT</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const nudgeEl = document.getElementById('qf-proactive-nudge');
+  const msgEl = document.getElementById('qf-nudge-msg');
+  const ctaEl = document.getElementById('qf-nudge-cta');
+  const fabEl = document.getElementById('qf-ai-fab');
+  if (!nudgeEl || !msgEl || !ctaEl) return;
+
+  let dismissedKeys = {};
+
+  window.qfHideNudge = function (key) {
+    nudgeEl.style.display = 'none';
+    if (fabEl) fabEl.classList.remove('qf-has-nudge');
+    if (key) dismissedKeys[key] = true;
+  };
+
+  window.qfShowNudge = function (key, message, ctaLabel, onConfirm) {
+    if (dismissedKeys[key]) return;
+    msgEl.textContent = message;
+    ctaEl.textContent = ctaLabel || 'Open QuoteBoT';
+    ctaEl.onclick = function () {
+      window.qfHideNudge(key);
+      if (typeof onConfirm === 'function') {
+        onConfirm();
+      } else if (fabEl) {
+        fabEl.click();
+      }
+    };
+    nudgeEl.style.display = 'block';
+    if (fabEl) fabEl.classList.add('qf-has-nudge');
+  };
+
+  // Hide nudge whenever the user opens QuoteBoT manually
+  if (fabEl) {
+    fabEl.addEventListener('click', function () {
+      nudgeEl.style.display = 'none';
+      fabEl.classList.remove('qf-has-nudge');
+    });
+  }
+
+  // 1. Live Form Watchdog (WhatsApp 91 prefix + GSTIN validation)
+  function wireFormWatchdog() {
+    const inputs = Array.from(document.querySelectorAll('input'));
+    const waInput = inputs.find(i => /91|whatsapp/i.test(i.id + ' ' + (i.placeholder || '')));
+    const gstInput = inputs.find(i => /gstin|36aabcu/i.test(i.id + ' ' + (i.placeholder || '')));
+
+    if (waInput) {
+      waInput.addEventListener('blur', function () {
+        const raw = (waInput.value || '').replace(/\D/g, '');
+        if (raw.length === 10) {
+          window.qfShowNudge(
+            'wa_prefix_' + raw,
+            'This WhatsApp number is missing the 91 country code. Add 91 so client links work?',
+            '1-Click Add 91',
+            function () {
+              waInput.value = '91' + raw;
+              waInput.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          );
+        }
+      });
+    }
+
+    if (gstInput) {
+      const gstRegex = /^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z]{1}[1-9A-Z]{1}Z[0-9A-Z]{1}$/;
+      gstInput.addEventListener('blur', function () {
+        const val = (gstInput.value || '').trim().toUpperCase();
+        if (val.length > 0 && !gstRegex.test(val)) {
+          window.qfShowNudge(
+            'gst_check_' + val,
+            'That GSTIN format looks incomplete (should be 15 characters like 36AABCU9603R1ZM). Want to double-check it?',
+            'Focus GSTIN',
+            function () { gstInput.focus(); }
+          );
+        }
+      });
+    }
+  }
+
+  // 2. Check saved unpaid/overdue invoices on load
+  function checkUnpaidInvoices() {
+    try {
+      let unpaidCount = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!/invoice|quote|bill|meta/i.test(k || '')) continue;
+        const val = localStorage.getItem(k);
+        if (!val || val[0] !== '[' && val[0] !== '{') continue;
+        const parsed = JSON.parse(val);
+        const list = Array.isArray(parsed) ? parsed : (Array.isArray(parsed.invoices) ? parsed.invoices : []);
+        unpaidCount += list.filter(item => item && /unpaid|overdue|pending/i.test(String(item.status || ''))).length;
+      }
+      if (unpaidCount > 0) {
+        setTimeout(function () {
+          window.qfShowNudge(
+            'unpaid_followup',
+            'You have ' + unpaidCount + ' unpaid invoice' + (unpaidCount > 1 ? 's' : '') + '. Want me to draft follow-up reminders for your 1-click approval?',
+            'Draft Reminders'
+          );
+        }, 2500);
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  // 3. Idle blank-form assist (15s)
+  function scheduleIdleAssist() {
+    setTimeout(function () {
+      const clientEl = document.getElementById('f-client-name');
+      if (clientEl && !clientEl.value.trim() && nudgeEl.style.display === 'none') {
+        window.qfShowNudge(
+          'idle_draft',
+          'Need a fast quote? Tell me the client and job in one line and I can draft it for you.',
+          'Ask QuoteBoT'
+        );
+      }
+    }, 15000);
+  }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    wireFormWatchdog();
+    const showedUnpaid = checkUnpaidInvoices();
+    if (!showedUnpaid) scheduleIdleAssist();
+  });
+})();
+</script>
 </body>
 </html>
