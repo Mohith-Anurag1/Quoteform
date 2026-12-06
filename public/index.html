@@ -6259,5 +6259,244 @@
   }, true);
 })();
 </script>
+
+<script id="qf-onboarding-bible">
+(function () {
+  var BIBLE_SEEN_KEY = 'qf_onboarding_bible_seen_v1';
+  var shownThisLoad = false;
+
+  var TOPICS = {
+    first_bill: {
+      title: '1. Create Your First Invoice or Quote',
+      steps: [
+        'Pick your <strong>Industry Preset</strong> at the top of the builder so column labels match your work.',
+        'Enter <strong>Client Name</strong> (or pick a saved client) and add their WhatsApp number with <strong>91</strong>.',
+        'Add your <strong>Line Items</strong> (Description, HSN/SAC, Qty, Rate) — GST calculates automatically.',
+        'Scroll down, review the live preview, and click <strong>Generate / Save</strong>.'
+      ],
+      targetId: 'f-client-name',
+      targetLabel: 'Jump to Builder'
+    },
+    presets: {
+      title: '2. Using the 11 Industry Presets',
+      steps: [
+        'Open the <strong>Industry / Business Type Preset</strong> dropdown right above Client Name.',
+        'Choose from 11 categories (Software, Cab & Transport, Logistics, Photography, Videography, Games, Technical/Auto Spares, Consulting, Construction, or General).',
+        'Your line-item headers (e.g., <em>Trip / Route</em>, <em>Kms / Days</em>, <em>Module / Deliverable</em>) adapt automatically.'
+      ],
+      targetId: 'f-industry-preset',
+      targetLabel: 'Jump to Presets'
+    },
+    gst: {
+      title: '3. GST vs Non-GST & International Billing',
+      steps: [
+        '<strong>Indian GST bills:</strong> Select <em>Place of Supply</em> (auto-splits CGST/SGST vs IGST) and pick your GST %.',
+        '<strong>Non-GST or International bills:</strong> Switch Currency (USD, EUR, GBP) or set Tax Rate to 0% / Non-GST.',
+        'QuoteBoT automatically leaves <strong>HSN/SAC blank</strong> for international or non-GST bills.'
+      ],
+      targetId: 'f-pos',
+      targetLabel: 'Jump to Tax Settings'
+    },
+    chat_autofill: {
+      title: '4. 1-Click Chat-to-Builder Auto-Fill',
+      steps: [
+        'Type a one-line command right here in QuoteBoT — for example:<br><code>Bill Ramesh ₹15,000 for software sprint</code>',
+        'For international or non-GST bills, include the currency or "non-gst":<br><code>Bill Alex $500 for video editing</code>',
+        'Review the preview card and click <strong>1-Click Fill Builder</strong> to populate the form instantly.'
+      ],
+      targetId: 'qf-ai-input',
+      targetLabel: 'Try a Command'
+    },
+    reminders: {
+      title: '5. Overdue Reminders & 1-Click Guardrails',
+      steps: [
+        'Use the quick chips (<strong>Overdue summary</strong>, <strong>Email overdue</strong>, <strong>Permitted emails</strong>) to check unpaid bills.',
+        'QuoteBoT never sends client emails or changes invoices without your <strong>1-click confirmation</strong>.',
+        'Every hour, QuoteBoT scans your workspace for unpaid bills and open quotes so nothing slips through.'
+      ],
+      targetId: null,
+      targetLabel: null
+    }
+  };
+
+  function getChatFeed() {
+    var panel = document.getElementById('qf-ai-panel');
+    var aiForm = document.getElementById('qf-ai-form');
+    var chipsBar = aiForm ? aiForm.previousElementSibling : null;
+    return (chipsBar && chipsBar.previousElementSibling) || panel;
+  }
+
+  function isLoggedIn() {
+    var auth = document.getElementById('auth-screen');
+    if (auth) {
+      var st = window.getComputedStyle(auth);
+      if (!auth.classList.contains('hidden') && st.display !== 'none' && st.visibility !== 'hidden') {
+        return false;
+      }
+    }
+    return Boolean(document.getElementById('qf-ai-fab'));
+  }
+
+  function openBot() {
+    var fab = document.getElementById('qf-ai-fab');
+    var panel = document.getElementById('qf-ai-panel');
+    if (!fab || !panel) return;
+    var st = window.getComputedStyle(panel);
+    if (panel.classList.contains('hidden') || st.display === 'none' || st.visibility === 'hidden' || st.opacity === '0') {
+      fab.click();
+    }
+  }
+
+  function renderTopicCard(topicKey) {
+    var topic = TOPICS[topicKey];
+    var feed = getChatFeed();
+    if (!topic || !feed) return;
+
+    var card = document.createElement('div');
+    card.style.cssText = 'background:#10261c;border:1px solid rgba(224,196,130,0.45);border-radius:12px;padding:11px 12px;margin:8px 0;font-size:12.5px;line-height:1.45;color:#f3f4f6;';
+    var listHtml = topic.steps.map(function (s) { return '<li style="margin-bottom:5px;">' + s + '</li>'; }).join('');
+    var actionBtn = topic.targetId
+      ? '<button type="button" class="qf-bible-jump" style="background:#E0C482;color:#10261c;border:none;border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;">' + topic.targetLabel + '</button>'
+      : '';
+
+    card.innerHTML =
+      '<div style="color:#E0C482;font-weight:800;font-size:12.5px;margin-bottom:6px;">' + topic.title + '</div>' +
+      '<ol style="margin:0 0 8px 0;padding-left:18px;">' + listHtml + '</ol>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        actionBtn +
+        '<button type="button" class="qf-bible-menu" style="background:rgba(224,196,130,0.14);color:#E0C482;border:1px solid rgba(224,196,130,0.35);border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;">All Guide Topics</button>' +
+      '</div>';
+
+    var jumpBtn = card.querySelector('.qf-bible-jump');
+    if (jumpBtn && topic.targetId) {
+      jumpBtn.addEventListener('click', function () {
+        var el = document.getElementById(topic.targetId);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          if (typeof el.focus === 'function') el.focus();
+        }
+      });
+    }
+    card.querySelector('.qf-bible-menu').addEventListener('click', function () {
+      window.qfShowOnboardingBible(false);
+    });
+
+    feed.appendChild(card);
+    feed.scrollTop = feed.scrollHeight;
+  }
+
+  window.qfShowOnboardingBible = function (isFirstLogin) {
+    openBot();
+    setTimeout(function () {
+      var feed = getChatFeed();
+      if (!feed) return;
+
+      var card = document.createElement('div');
+      card.className = 'qf-bible-welcome-card';
+      card.style.cssText = 'background:#10261c;border:1px solid rgba(224,196,130,0.55);border-radius:12px;padding:12px 13px;margin:8px 0;font-size:12.5px;line-height:1.45;color:#f3f4f6;';
+
+      var btnStyle = 'background:rgba(224,196,130,0.14);color:#E0C482;border:1px solid rgba(224,196,130,0.35);border-radius:8px;padding:6px 9px;font-size:11.5px;font-weight:700;cursor:pointer;text-align:left;';
+      card.innerHTML =
+        '<div style="color:#E0C482;font-weight:800;font-size:13px;margin-bottom:4px;">' +
+          (isFirstLogin ? 'Welcome to QuoteForm! Your Quick-Start Guide' : 'QuoteForm Quick-Start Guide') +
+        '</div>' +
+        '<div style="color:#d1d5db;margin-bottom:9px;">Tap any topic below and I will walk you through it step by step. You can type <strong>guide</strong> or <strong>help</strong> anytime to reopen this.</div>' +
+        '<div style="display:flex;flex-direction:column;gap:6px;">' +
+          '<button type="button" data-topic="first_bill" style="' + btnStyle + '">1. How to create your first invoice / quote</button>' +
+          '<button type="button" data-topic="presets" style="' + btnStyle + '">2. How to use the 11 Industry Presets</button>' +
+          '<button type="button" data-topic="gst" style="' + btnStyle + '">3. GST vs Non-GST &amp; International billing</button>' +
+          '<button type="button" data-topic="chat_autofill" style="' + btnStyle + '">4. Auto-fill bills using 1-line chat commands</button>' +
+          '<button type="button" data-topic="reminders" style="' + btnStyle + '">5. Overdue reminders &amp; 1-click safety guardrails</button>' +
+        '</div>' +
+        (isFirstLogin
+          ? '<div style="margin-top:9px;"><button type="button" class="qf-bible-done" style="background:#E0C482;color:#10261c;border:none;border-radius:7px;padding:5px 10px;font-size:11.5px;font-weight:700;cursor:pointer;">Got it, don\'t show on login</button></div>'
+          : '');
+
+      card.querySelectorAll('[data-topic]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          renderTopicCard(btn.getAttribute('data-topic'));
+        });
+      });
+
+      var doneBtn = card.querySelector('.qf-bible-done');
+      if (doneBtn) {
+        doneBtn.addEventListener('click', function () {
+          try { localStorage.setItem(BIBLE_SEEN_KEY, '1'); } catch (e) {}
+          card.remove();
+        });
+      }
+
+      feed.appendChild(card);
+      feed.scrollTop = feed.scrollHeight;
+    }, 500);
+  };
+
+  // Match "how to / help / guide / where is" questions in QuoteBoT chat
+  function matchHelpTopic(text) {
+    var q = (text || '').trim().toLowerCase();
+    if (/^(help|guide|bible|tutorial|start|how to use|how does this work|menu)$/i.test(q)) {
+      return 'MENU';
+    }
+    if (!/(how\s+(do|to|can)|where\s+(is|are)|guide|help|tutorial|explain|walkthrough)/i.test(q)) {
+      return null;
+    }
+    if (/preset|industry|business type|category/i.test(q)) return 'presets';
+    if (/gst|hsn|sac|international|usd|foreign|tax|non[-\s]?gst/i.test(q)) return 'gst';
+    if (/auto\s?fill|command|chat|type|bot/i.test(q)) return 'chat_autofill';
+    if (/remind|overdue|email|whatsapp|guardrail|confirm|auto/i.test(q)) return 'reminders';
+    if (/bill|invoice|quote|create|make|start/i.test(q)) return 'first_bill';
+    return 'MENU';
+  }
+
+  document.addEventListener('submit', function (e) {
+    if (!e.target || e.target.id !== 'qf-ai-form') return;
+    var input = document.getElementById('qf-ai-input');
+    if (!input) return;
+
+    var matched = matchHelpTopic(input.value);
+    if (!matched) return;
+
+    e.preventDefault();
+    e.stopImmediatePropagation();
+
+    var promptText = input.value.trim();
+    input.value = '';
+
+    var feed = getChatFeed();
+    if (feed) {
+      var bubble = document.createElement('div');
+      bubble.style.cssText = 'background:rgba(255,255,255,0.08);border-radius:10px;padding:8px 11px;margin:8px 0;font-size:12.5px;color:#f3f4f6;text-align:right;';
+      bubble.textContent = promptText;
+      feed.appendChild(bubble);
+    }
+
+    if (matched === 'MENU') {
+      window.qfShowOnboardingBible(false);
+    } else {
+      renderTopicCard(matched);
+    }
+  }, true);
+
+  // Show the Quick-Start Bible automatically on a user's very first login
+  function checkFirstLoginBible() {
+    if (shownThisLoad || !isLoggedIn()) return;
+    var seen = false;
+    try { seen = localStorage.getItem(BIBLE_SEEN_KEY) === '1'; } catch (e) {}
+    if (!seen) {
+      shownThisLoad = true;
+      setTimeout(function () {
+        if (isLoggedIn()) {
+          window.qfShowOnboardingBible(true);
+        }
+      }, 1100);
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', function () {
+    checkFirstLoginBible();
+    setInterval(checkFirstLoginBible, 1000);
+  });
+})();
+</script>
 </body>
 </html>
