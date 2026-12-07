@@ -304,6 +304,10 @@
       (inv.clients && inv.clients.name) || (inv.client && inv.client.name) || "";
   };
 </script>
+<style>
+  *:has(> .qf-dynamic-island) { position: relative !important; }
+  .qf-dynamic-island { position: absolute !important; left: 50% !important; transform: translateX(-50%) !important; }
+</style>
 </head>
 <body class="bg-[#F7F8FA] text-slate-800 antialiased">
 
@@ -6967,7 +6971,7 @@
         return;
       }
       if (t === 'wifi') {
-        netEl.textContent = 'Wi-Fi';
+        netEl.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>';
         return;
       }
       if (t === 'ethernet') {
@@ -6975,7 +6979,7 @@
         return;
       }
     }
-    netEl.textContent = 'Wi-Fi';
+    netEl.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>';
   }
 
   function syncDeviceBattery() {
@@ -7018,7 +7022,7 @@
     statusBar.innerHTML =
       '<span id="qf-phone-clock">12:00</span>' +
       '<div class="qf-dynamic-island"><span class="qf-island-dot"></span><span id="qf-island-name">QuoteBoT AI</span></div>' +
-      '<div class="qf-status-icons"><span id="qf-net-label">Wi-Fi</span><span id="qf-battery-pct" style="font-size:10px;"></span><span class="qf-battery"><span id="qf-battery-fill" class="qf-battery-fill"></span></span></div>';
+      '<div class="qf-status-icons"><span id="qf-net-label" style="display:inline-flex;align-items:center;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span><span id="qf-battery-pct" style="font-size:10px;"></span><span class="qf-battery"><span id="qf-battery-fill" class="qf-battery-fill"></span></span></div>';
 
     var homeBar = document.createElement('div');
     homeBar.id = 'qf-phone-homebar';
