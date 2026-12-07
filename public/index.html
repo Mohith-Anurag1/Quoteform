@@ -6739,9 +6739,9 @@
   }
 
   #qf-phone-statusbar {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     align-items: center;
-    justify-content: space-between;
     padding: 9px 18px 6px;
     background: #0a1811;
     color: #e5e7eb;
@@ -6781,6 +6781,7 @@
   }
 
   .qf-status-icons {
+    justify-self: end;
     display: flex;
     align-items: center;
     gap: 6px;
@@ -6959,27 +6960,17 @@
   function updateNetworkLabel() {
     var netEl = document.getElementById('qf-net-label');
     if (!netEl) return;
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    var type = String((conn && conn.type) || '').toLowerCase();
     if (!navigator.onLine) {
       netEl.textContent = 'Offline';
-      return;
+    } else if (type === 'cellular') {
+      netEl.textContent = 'Hotspot';
+    } else if (type === 'ethernet') {
+      netEl.textContent = 'LAN';
+    } else {
+      netEl.innerHTML = '<svg role="img" aria-label="Wi-Fi" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 8.8a16 16 0 0 1 20 0M5.6 12.6a10.5 10.5 0 0 1 12.8 0M9.2 16.3a5 5 0 0 1 5.6 0"/><circle cx="12" cy="20" r="1.2" fill="currentColor" stroke="none"/></svg>';
     }
-    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-    if (conn) {
-      var t = String(conn.type || '').toLowerCase();
-      if (t === 'cellular') {
-        netEl.textContent = 'Hotspot';
-        return;
-      }
-      if (t === 'wifi') {
-        netEl.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>';
-        return;
-      }
-      if (t === 'ethernet') {
-        netEl.textContent = 'LAN';
-        return;
-      }
-    }
-    netEl.innerHTML = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>';
   }
 
   function syncDeviceBattery() {
@@ -7022,7 +7013,7 @@
     statusBar.innerHTML =
       '<span id="qf-phone-clock">12:00</span>' +
       '<div class="qf-dynamic-island"><span class="qf-island-dot"></span><span id="qf-island-name">QuoteBoT AI</span></div>' +
-      '<div class="qf-status-icons"><span id="qf-net-label" style="display:inline-flex;align-items:center;"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg></span><span id="qf-battery-pct" style="font-size:10px;"></span><span class="qf-battery"><span id="qf-battery-fill" class="qf-battery-fill"></span></span></div>';
+      '<div class="qf-status-icons"><span id="qf-net-label" style="display:inline-flex;align-items:center;"></span><span id="qf-battery-pct" style="font-size:10px;"></span><span class="qf-battery"><span id="qf-battery-fill" class="qf-battery-fill"></span></span></div>';
 
     var homeBar = document.createElement('div');
     homeBar.id = 'qf-phone-homebar';
@@ -7283,6 +7274,6 @@
   window.addEventListener('DOMContentLoaded', applyBizName);
   setInterval(applyBizName, 1200);
 })();
-</script><script>(function(){function fixWifi(){var el=document.getElementById("qf-net-label");if(el&&/wi-?fi/i.test(el.textContent)){el.innerHTML='<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:middle;"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>';}}setInterval(fixWifi,300);document.addEventListener("DOMContentLoaded",fixWifi);})();</script>
+</script>
 </body>
 </html>
