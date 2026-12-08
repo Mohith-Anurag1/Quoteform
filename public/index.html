@@ -333,6 +333,23 @@
     white-space: nowrap !important;
   }
 </style>
+<!-- Meta Pixel Code -->
+<script>
+!function(f,b,e,v,n,t,s)
+{if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+n.queue=[];t=b.createElement(e);t.async=!0;
+t.src=v;s=b.getElementsByTagName(e)[0];
+s.parentNode.insertBefore(t,s)}(window, document,'script',
+'https://connect.facebook.net/en_US/fbevents.js');
+fbq('init', '1042008655595942');
+fbq('track', 'PageView');
+</script>
+<noscript><img height="1" width="1" style="display:none"
+src="https://www.facebook.com/tr?id=1042008655595942&ev=PageView&noscript=1"
+/></noscript>
+<!-- End Meta Pixel Code -->
 </head>
 <body class="bg-[#F7F8FA] text-slate-800 antialiased">
 
@@ -1930,6 +1947,7 @@
         window.dataLayer = window.dataLayer || [];
         window.dataLayer.push({ event: "sign_up", method: "quoteform_app" });
         if (typeof gtag === "function") { gtag("event", "conversion", { send_to: "AW-18588922858/k_fQCMm18cUdEOrn8Z9F" }); }
+          if (typeof fbq === "function") { fbq("track", "CompleteRegistration", { content_name: "QuoteForm Cloud Sign-up", status: true }); }
         if (!data.session) {
           showAuthMessage("Account created! Check your inbox to confirm your email, then sign in.", false);
         }
